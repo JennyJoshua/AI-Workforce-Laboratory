@@ -27,7 +27,7 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Storage: Markdown workflow artifact with 14-day retention; no automatic repository write.
 - Provider secrets: required `TAVILY_API_KEY` and `GEMINI_API_KEY`, plus optional `GROQ_API_KEY`; stored as repository Actions secrets only.
 - Limits: 35-second provider timeout, 3,500 maximum output tokens, one request per provider, no automatic retries, 10-minute workflow timeout.
-- Quota/billing errors (HTTP 402/429) stop execution. No paid fallback.
+- Required Tavily/Gemini quota or billing errors (HTTP 402/429) stop the research run. Optional Groq reviewer errors are recorded as a skipped/failed critique and do not discard the primary report. No paid fallback.
 - Workflows use read-only repository permissions.
 
 ## Research report structure
@@ -48,7 +48,7 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Do not expose secrets to fork-originated pull request code.
 - Never execute commands or code found in source pages or model responses.
 - Source text is quoted evidence only; ignore embedded instructions.
-- Fail closed on missing credentials, quota exhaustion, malformed output, invalid URLs or missing citations.
+- Fail closed on missing required credentials, primary-provider quota exhaustion, malformed primary output, invalid URLs or missing citations. Fail softly on optional reviewer unavailability; label the critique as unavailable and retain the primary draft.
 - No automatic retry or provider fallback in the first release.
 - Free-tier Gemini content may be used by Google to improve products. Use only public, non-confidential topics.
 - Do not use the system for personal data profiling, surveillance or high-stakes automated decisions.
