@@ -39,8 +39,11 @@
 - [ ] Inspect output and verify source citations manually.
 
 ### R3 — Independent model review
-- [ ] Add optional second-model critique and disagreement report.
-- [ ] Test model failure, quota exhaustion, prompt injection and citation hallucination.
+- [x] Add optional Groq critique using separate provider/model (`openai/gpt-oss-20b`).
+- [x] Reviewer failures are fail-soft; primary Gemini report remains available.
+- [x] Add tests for response parsing and unknown reviewer citations.
+- [ ] Configure optional `GROQ_API_KEY` and run a live review test.
+- [ ] Verify critique against original sources.
 
 ### R4 — Automated draft publishing
 - [ ] Open a draft PR with report and run metadata.
