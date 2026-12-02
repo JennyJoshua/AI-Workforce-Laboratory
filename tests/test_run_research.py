@@ -70,5 +70,27 @@ class ResearchPipelineTests(unittest.TestCase):
             self.assertEqual(urlopen.call_count, 1)
 
 
+    def test_groq_reviewer_extracts_openai_compatible_response(self):
+        response = {"choices": [{"message": {"content":
+            "## Overall assessment\\nThe report needs more evidence. [S1] " + ("x" * 190)}}]}
+        with patch.object(run_research, "post_json", return_value=response) as post:
+            result = run_research.review_with_groq("fake", "openai/gpt-oss-20b",
+                "Question", [{"id": "S1", "title": "Source", "url": "https://example.org",
+                "published_date": "2026", "content": "Evidence"}], "Draft report")
+        self.assertIn("Overall assessment", result)
+        self.assertIn("api.groq.com/openai/v1/chat/completions", post.call_args.args[0])
+
+    def test_groq_reviewer_rejects_malformed_response(self):
+        with patch.object(run_research, "post_json", return_value={"choices": []}):
+            with self.assertRaisesRegex(run_research.ResearchError, "no valid choice"):
+                run_research.review_with_groq("fake", "openai/gpt-oss-20b", "Q", [], "Draft")
+
+    def test_reviewer_unknown_citation_is_rejected(self):
+        with self.assertRaisesRegex(run_research.ResearchError, "unknown source IDs"):
+            run_research.validate_reviewer_citations("Concern [S9]", [{"id": "S1"}])
+
+    def test_reviewer_may_flag_without_citation(self):
+        run_research.validate_reviewer_citations("The supplied evidence is insufficient.", [{"id": "S1"}])
+
 if __name__ == "__main__":
     unittest.main()
