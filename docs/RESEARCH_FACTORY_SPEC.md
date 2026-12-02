@@ -17,7 +17,7 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 
 ## Workflows
 1. **Discover research sources:** manual dispatch; Tavily basic search; at most five unique HTTPS sources; creates a source inventory artifact; no AI model is called.
-2. **Run AI research:** manual dispatch; Tavily source discovery followed by one Gemini model request; creates a draft Markdown report artifact.
+2. **Run AI research:** manual dispatch; Tavily source discovery followed by one Gemini request; optionally calls a separate Groq model to challenge the draft; uploads available Markdown artifacts.
 3. **Research Factory tests:** mocked Python tests run on relevant pushes and pull requests.
 
 ## Current implementation
@@ -25,7 +25,7 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Search: Tavily Search API, basic depth, at most five unique HTTPS results.
 - AI analysis: Google Gemini Developer API REST adapter; default model `gemini-3.8-flash`, configurable via `GEMINI_MODEL`.
 - Storage: Markdown workflow artifact with 14-day retention; no automatic repository write.
-- Provider secrets: `TAVILY_API_KEY` and `GEMINI_API_KEY`, stored as repository Actions secrets only.
+- Provider secrets: required `TAVILY_API_KEY` and `GEMINI_API_KEY`, plus optional `GROQ_API_KEY`; stored as repository Actions secrets only.
 - Limits: 35-second provider timeout, 3,500 maximum output tokens, one request per provider, no automatic retries, 10-minute workflow timeout.
 - Quota/billing errors (HTTP 402/429) stop execution. No paid fallback.
 - Workflows use read-only repository permissions.
@@ -66,7 +66,10 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - [ ] Configure secrets and complete live test.
 - [ ] Manually verify cited source support.
 ### R3 — Independent model review
-- [ ] Add a second model critique and disagreement report.
+- [x] Add optional Groq critique using a separate provider/model; reviewer failure does not block the primary report.
+- [x] Validate reviewer response structure and reject unknown source IDs.
+- [ ] Configure optional Groq secret and run a live review test.
+- [ ] Manually verify critique against original sources.
 ### R4 — Draft publishing
 - [ ] Open a draft PR with report and run metadata; require human review.
 ### R5 — Scheduling and integrations
