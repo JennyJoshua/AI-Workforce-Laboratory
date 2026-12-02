@@ -35,6 +35,18 @@ The repository owner must add these separately to JennyJoshua/AI-Workforce-Labor
 
 GitHub mobile/web: repository → Settings → Secrets and variables → Actions → New repository secret.
 
+## Optional independent reviewer
+To enable the second-model critique, add `GROQ_API_KEY` as an optional repository Actions secret. The workflow uses `openai/gpt-oss-20b` by default. If the secret is absent, the primary report still completes and the workflow summary records that review was skipped. If Groq returns a quota, billing, connection or response error, the primary report is retained and the reviewer is marked as failed softly.
+
+Groq publishes a Free plan with finite model-specific limits. Check the Limits page in your account because exact limits can vary. Do not upgrade to the paid Developer tier or add a payment method for this project. The reviewer uses the same evidence set as Gemini and does not independently browse; it is a challenge pass, not a second fact-finding run.
+
+Official references:
+- Rate limits: https://console.groq.com/docs/rate-limits
+- Billing FAQs: https://console.groq.com/docs/billing-faqs
+- API reference: https://console.groq.com/docs/openai
+
+
+
 Do not paste either key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
 
 ## Running a research job
