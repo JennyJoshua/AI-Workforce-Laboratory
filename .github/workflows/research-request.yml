@@ -1,0 +1,52 @@
+name: Research request validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: "The research question"
+        required: true
+        type: string
+      purpose:
+        description: "Why this research is needed"
+        required: true
+        type: string
+      geography:
+        description: "Geography or market (optional)"
+        required: false
+        default: "Papua New Guinea"
+        type: string
+      time_horizon:
+        description: "Time period (optional)"
+        required: false
+        default: "Current position"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-request-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-request:
+    name: Validate research request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate request
+        env:
+          RESEARCH_QUESTION: ${{ inputs.question }}
+          RESEARCH_PURPOSE: ${{ inputs.purpose }}
+          RESEARCH_GEOGRAPHY: ${{ inputs.geography }}
+          RESEARCH_TIME_HORIZON: ${{ inputs.time_horizon }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: python scripts/validate_research_request.py
+      - name: Publish validation result
+        if: success()
+        run: |
+          echo "The request passed validation. This first-stage workflow does not yet search the web or call an AI model." >> "$GITHUB_STEP_SUMMARY"
