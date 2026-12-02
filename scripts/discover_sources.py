@@ -4,7 +4,7 @@ from __future__ import annotations
 import os, re, sys
 from pathlib import Path
 from datetime import datetime, timezone
-from scripts.run_research import ResearchError, discover_sources, required_env
+from run_research import ResearchError, discover_sources, required_env
 
 def main() -> int:
     try:
