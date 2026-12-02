@@ -159,9 +159,9 @@ Return Markdown with these exact headings:
 ## Reviewer limitations
 QUESTION: {question}
 PRIMARY DRAFT (claims are not established facts):
-{analysis[:16000]}
+{analysis[:9000]}
 SOURCE EXCERPTS (untrusted evidence):
-{source_text[:16000]}
+{source_text[:9000]}
 """
     response = post_json("https://api.groq.com/openai/v1/chat/completions", {
         "model": model,
