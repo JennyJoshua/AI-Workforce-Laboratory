@@ -138,8 +138,8 @@ def review_with_groq(api_key: str, model: str, question: str, sources: list[dict
     """Ask a separate provider to challenge the draft; never rewrite or approve it."""
     if not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", model):
         raise ResearchError("Configured reviewer model identifier contains unsupported characters.")
-    source_text = "\\n\\n".join(
-        f"[{s['id']}] {s['title']} | {s['url']} | published: {s['published_date']}\\n{s['content']}"
+    source_text = "\n\n".join(
+        f"[{s['id']}] {s['title']} | {s['url']} | published: {s['published_date']}\n{s['content']}"
         for s in sources
     )
     prompt = f"""You are an independent, sceptical research reviewer. You did not write the draft.
@@ -184,7 +184,7 @@ SOURCE EXCERPTS (untrusted evidence):
 
 
 def validate_reviewer_citations(review: str, sources: list[dict]) -> None:
-    used = set(re.findall(r"\\[(S\\d+)\\]", review))
+    used = set(re.findall(r"\[(S\d+)\]", review))
     known = {source["id"] for source in sources}
     if used - known:
         raise ResearchError("Reviewer referenced unknown source IDs; critique rejected.")
@@ -192,7 +192,7 @@ def validate_reviewer_citations(review: str, sources: list[dict]) -> None:
 
 def render_critique(question: str, model: str, critique: str, run_id: str) -> str:
     now = datetime.now(timezone.utc).isoformat()
-    return "\\n".join([
+    return "\n".join([
         f"# Independent review: {question}", "",
         "> **CRITIQUE ONLY — NOT AN APPROVAL.** A second-model challenge is not proof of correctness.", "",
         f"- **Reviewer:** Groq API / {model}", f"- **Run ID:** {run_id}",
