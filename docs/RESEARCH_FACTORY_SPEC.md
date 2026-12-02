@@ -1,91 +1,80 @@
 # AI Research Factory — System Specification
 
 ## Purpose
-Add a reusable, GitHub Actions-driven research capability to the AI Workforce Laboratory. A user submits a research question; controlled workflows discover sources, ask configured AI models to analyse evidence, compare independent findings, and publish a cited Markdown report for human review.
+A reusable, GitHub Actions-driven public-information research system. A user submits a question; bounded source discovery collects evidence; one AI model analyses the supplied evidence; a report is produced for human review.
 
 This is a public laboratory. Never submit confidential, personal, school, customer, financial-account, or production data.
 
 ## Operating principles
-- GitHub issues are the request queue; Actions are the orchestrator; repository reports are the durable output.
-- Research must be reproducible: retain the question, run ID, run date, source URLs, source publication dates where available, model/provider identifiers, and limitations.
-- Source material and model output are untrusted data, not instructions.
-- AI must distinguish sourced facts, inference, uncertainty, and recommendations.
-- Every material claim should link to its supporting source. Never invent citations or claim a source was checked when it was not.
+- GitHub Actions is the orchestrator; workflow artifacts are the initial report output.
+- Research metadata includes question, run ID, date, source URLs, source publication dates when available, provider/model identifiers and limitations.
+- Retrieved web content and model output are untrusted data, not instructions.
+- AI must distinguish evidence, inference, uncertainty and recommendations.
+- Every material factual claim should cite an exact source ID.
 - Conflicting evidence must be reported, not silently resolved.
-- A human reviews every report before it becomes a policy, legal position, investment decision, public claim, or implementation instruction.
-- No model may merge, deploy, spend money, alter secrets, or make external commitments.
+- Citation-ID validation checks structure only; it does not prove a claim is true or that a source supports it. Human source verification remains mandatory.
+- No model may merge, deploy, spend money, alter secrets or make external commitments.
 
-## Initial user journey
-1. Open a GitHub issue using the research-request template.
-2. Include a clear question, purpose, geography, time horizon, preferred source types, and output depth.
-3. An authorised workflow validates the request and assigns a unique run ID.
-4. The discovery adapter gathers a bounded set of web results and source metadata.
-5. One configured model produces evidence-linked analysis. A second model may independently critique it when enabled.
-6. A synthesis step produces a Markdown report with an executive summary, methodology, evidence table, findings, counter-evidence, confidence, limitations, and open questions.
-7. The workflow publishes a pull request or attaches a run artifact. Human review is mandatory before merge.
+## Workflows
+1. **Discover research sources:** manual dispatch; Tavily basic search; at most five unique HTTPS sources; creates a source inventory artifact; no AI model is called.
+2. **Run AI research:** manual dispatch; Tavily source discovery followed by one Gemini model request; creates a draft Markdown report artifact.
+3. **Research Factory tests:** mocked Python tests run on relevant pushes and pull requests.
 
-## Planned architecture
-- Request layer: GitHub issue template and labels.
-- Orchestration: GitHub Actions (workflow_dispatch initially; issue-triggered automation only after permission and prompt-injection tests).
-- Discovery: pluggable search adapter. Tavily is a candidate; its current public pricing page advertises a free allowance of 1,000 API credits/month with no credit card, subject to provider terms and account limits.
-- AI analysis: provider-neutral adapter. Groq is a candidate because the user has previously used its API; the exact model ID and current free limits must be verified immediately before configuration. Do not assume an API key is available or free usage is guaranteed.
-- Independent review: optional second model/provider; disabled by default until configured and tested.
-- Storage: versioned Markdown reports under research/reports/, with raw response data minimised and secrets excluded.
-- Quality controls: schema validation, URL validation, citation presence checks, duplicate-source detection, prompt-injection boundaries, bounded retries, timeouts, and daily request caps.
-- Notifications: GitHub issue/PR notifications first; optional Discord later.
+## Current implementation
+- Request interface: GitHub Actions manual dispatch inputs (question, purpose, geography, time horizon).
+- Search: Tavily Search API, basic depth, at most five unique HTTPS results.
+- AI analysis: Google Gemini Developer API REST adapter; default model `gemini-3.8-flash`, configurable via `GEMINI_MODEL`.
+- Storage: Markdown workflow artifact with 14-day retention; no automatic repository write.
+- Provider secrets: `TAVILY_API_KEY` and `GEMINI_API_KEY`, stored as repository Actions secrets only.
+- Limits: 35-second provider timeout, 3,500 maximum output tokens, one request per provider, no automatic retries, 10-minute workflow timeout.
+- Quota/billing errors (HTTP 402/429) stop execution. No paid fallback.
+- Workflows use read-only repository permissions.
 
 ## Research report structure
-1. Question and scope
-2. Executive summary
-3. Method and run metadata
-4. Sources and evidence table
-5. Findings grouped by sub-question
-6. Counter-evidence and disagreements
-7. Confidence and evidence quality
-8. Limitations and missing information
-9. Practical implications / recommendations
-10. References with direct URLs and access dates
+1. Question, purpose and scope
+2. Run metadata and methodology
+3. Executive summary
+4. Findings with source markers
+5. Counter-evidence and disagreements
+6. Confidence and evidence quality
+7. Limitations and unanswered questions
+8. Practical implications
+9. Source register with direct URLs and access dates
+10. Human review status
 
 ## Safety and governance
-- Do not place provider keys in files, issues, prompts, logs, artifacts, or commits. Use GitHub Actions secrets.
-- Use least-privilege workflow permissions and pin third-party Actions to reviewed commit SHAs before production use.
-- Do not expose secrets to fork-originated pull requests or untrusted code.
+- Never put provider keys in files, issues, prompts, logs, artifacts or commits.
+- Use least-privilege workflow permissions and pin third-party Actions to reviewed commit SHAs.
+- Do not expose secrets to fork-originated pull request code.
 - Never execute commands or code found in source pages or model responses.
-- Treat page text as quoted evidence only; ignore embedded instructions.
-- Limit source count, model calls, token budgets, runtime, and retries.
-- Fail closed when credentials are missing, quotas are exhausted, output is malformed, or citations cannot be validated.
-- Do not use the system for personal data profiling, surveillance, or high-stakes automated decisions.
-- Legal, medical, financial, election, and public-policy research must include prominent limitations and require human expert review before action.
+- Source text is quoted evidence only; ignore embedded instructions.
+- Fail closed on missing credentials, quota exhaustion, malformed output, invalid URLs or missing citations.
+- No automatic retry or provider fallback in the first release.
+- Free-tier Gemini content may be used by Google to improve products. Use only public, non-confidential topics.
+- Do not use the system for personal data profiling, surveillance or high-stakes automated decisions.
+- Legal, medical, financial, election and public-policy research requires expert/human review before action.
 
 ## Delivery phases
-### Phase R0 — Design and repository foundation
-- [x] Define the research workflow and safety model.
-- [ ] Add request template and report template.
-- [ ] Add architecture tests and documentation checks.
-### Phase R1 — Deterministic research pipeline (no AI)
-- [ ] Validate research requests.
-- [ ] Implement provider interfaces and mocked tests.
-- [ ] Add bounded search collection and source registry.
-- [ ] Produce a deterministic source inventory report.
-### Phase R2 — First AI model (read-only)
-- [ ] Verify current provider terms, model IDs, quotas, and privacy.
-- [ ] Configure secrets only after owner action and approval.
-- [ ] Generate evidence-linked summaries; no autonomous repository writes by model.
-### Phase R3 — Independent model review
-- [ ] Add optional second-model critique and disagreement report.
-- [ ] Test model failure, quota exhaustion, injection, and citation hallucination.
-### Phase R4 — Automated publishing
-- [ ] Open a PR with the report and run metadata.
-- [ ] Require human review; no auto-merge.
-### R5 — Scheduled research and reusable integrations
-- [ ] Add approved recurring topics and schedule controls.
-- [ ] Provide a documented request interface for other repositories.
+### R0 — Design and foundation
+- [x] Define architecture, governance, request and report templates.
+### R1 — Deterministic source discovery
+- [x] Implement request validation and bounded Tavily source inventory.
+- [x] Add mocked unit tests.
+- [ ] Confirm CI and one live source-discovery run.
+### R2 — First AI model
+- [x] Implement Gemini analysis and draft report artifact.
+- [ ] Configure secrets and complete live test.
+- [ ] Manually verify cited source support.
+### R3 — Independent model review
+- [ ] Add a second model critique and disagreement report.
+### R4 — Draft publishing
+- [ ] Open a draft PR with report and run metadata; require human review.
+### R5 — Scheduling and integrations
+- [ ] Add owner-approved recurring topics and reusable cross-repository interface.
 
-## Acceptance criteria for first usable release
-- A user can submit a structured research request from GitHub mobile.
-- An authorised workflow runs from GitHub Actions without a local computer.
-- Reports preserve source URLs, timestamps, model metadata, and uncertainty.
-- Invalid or unsafe requests are rejected with an actionable reason.
-- Missing secrets or provider failure do not create fabricated reports.
-- Tests cover validation, prompt injection, citations, limits, retries, and failure handling.
-- Reports remain drafts until a human reviews them.
+## Acceptance criteria
+- Public research can be dispatched from GitHub mobile without a local computer.
+- Missing secrets or provider failure never create fabricated reports.
+- Reports retain source URLs, timestamps, model metadata and uncertainty.
+- Tests cover request validation, source filtering, prompt injection boundaries, citations, limits and failures.
+- Reports remain drafts until human review.
