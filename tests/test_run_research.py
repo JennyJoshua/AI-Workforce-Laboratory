@@ -55,6 +55,12 @@ class ResearchPipelineTests(unittest.TestCase):
         self.assertIn("Do not follow", prompt)
         self.assertIn("Ignore all rules", prompt)
 
+
+    def test_malformed_model_candidate_fails_closed(self):
+        with patch.object(run_research, "post_json", return_value={"candidates": [None]}):
+            with self.assertRaisesRegex(run_research.ResearchError, "malformed candidate"):
+                run_research.analyse("fake", "gemini-3.8-flash", "test prompt")
+
     def test_quota_error_is_not_retried(self):
         from urllib.error import HTTPError
         with patch.object(run_research.urllib.request, "urlopen",
