@@ -3,35 +3,71 @@
 ## Phase 0 — Integration verification
 - [x] Verify connected GitHub account and repository metadata access.
 - [x] Verify README file retrieval.
-- [ ] Verify safe write operations and issue/PR retrieval.
+- [x] Verify safe file writes and issue creation.
 - [ ] Confirm mobile notification and ChatGPT review handover.
 
-## Phase 1 — GitHub foundation (current)
-- [x] Create public throwaway repository.
-- [x] Confirm connected account has repository admin/push access.
-- [ ] Publish architecture and operating templates.
+## Phase 1 — GitHub workforce foundation
+- [x] Create public laboratory repository.
+- [x] Establish architecture and human approval rules.
+- [x] Add issue templates and research request template.
 - [ ] Establish labels and task state conventions.
-- [ ] Establish issue/PR templates.
 - [ ] Review branch protection/ruleset options and configure a safe main-branch gate.
-- [ ] Create Phase 1 integration-test issue and verify phone notification.
+- [ ] Verify phone notifications.
 
-## Phase 2 — Event automation without AI
-Build and test GitHub Actions event routing, run IDs, idempotency, state transitions and recovery. No model calls.
+## AI Research Factory delivery
+### R0 — Design and repository foundation
+- [x] Research architecture, request template and report template.
+- [x] Provider setup and privacy documentation.
+- [x] Manual GitHub Actions workflow entry points.
 
-## Phase 3 — First AI worker (read-only)
-After current official provider/quota/privacy verification and explicit owner approval: one worker produces structured findings only. No repository writes by the model.
+### R1 — Deterministic request and source pipeline
+- [x] Validate request inputs with bounded lengths.
+- [x] Add Tavily basic-search adapter (maximum five unique HTTPS sources).
+- [x] Add no-AI source inventory workflow.
+- [x] Add mocked unit tests for source filtering, truncation and failure handling.
+- [ ] Confirm GitHub Actions test workflow passes.
+- [ ] Run one live source-discovery test after Tavily secret is configured.
 
-## Phase 4 — Controlled implementation worker
+### R2 — First AI model (read-only)
+- [x] Add Gemini REST adapter (default gemini-3.8-flash).
+- [x] Add evidence prompt with explicit untrusted-source boundaries.
+- [x] Require known source IDs in citations and reject uncited output.
+- [x] Add bounded output tokens, timeouts and no automatic retries.
+- [x] Produce a draft Markdown report as a 14-day workflow artifact.
+- [ ] Configure Tavily and Gemini repository secrets.
+- [ ] Run one live public-information research test.
+- [ ] Inspect output and verify source citations manually.
+
+### R3 — Independent model review
+- [ ] Add optional second-model critique and disagreement report.
+- [ ] Test model failure, quota exhaustion, prompt injection and citation hallucination.
+
+### R4 — Automated draft publishing
+- [ ] Open a draft PR with report and run metadata.
+- [ ] Require human review; no auto-merge.
+
+### R5 — Scheduled research and reusable integrations
+- [ ] Add approved recurring topics and schedule controls.
+- [ ] Provide a documented request interface for other repositories.
+
+## Workforce automation phases
+### Phase 2 — Event automation without AI
+Build and test event routing, run IDs, idempotency, state transitions and recovery.
+
+### Phase 3 — Controlled AI workers
+Read-only research and analysis workers with explicit provider, quota and privacy gates.
+
+### Phase 4 — Controlled implementation worker
 Task branch, bounded edits, tests and PR creation. No merge or deployment authority.
 
-## Phase 5 — Coordinator and batches
+### Phase 5 — Coordinator and batches
 Coordinator consumes worker results, creates bounded batches and produces evidence-based summaries.
 
-## Phase 6 — Human approval gate
+### Phase 6 — Human approval gate
 Validate owner identity and exact target batch; pause dependent work until an explicit decision.
 
-## Phase 7 — Four-worker integration
-Test concurrency, provider failures, quotas, duplicate events, recovery and notification behaviour before considering broader use.
+### Phase 7 — Four-worker integration
+Test concurrency, provider failures, quotas, duplicate events, recovery and notification behaviour.
 
 ## Release rule
 No phase advances merely because a workflow ran. Advance only after documented acceptance tests pass and the owner approves the next gated phase.
