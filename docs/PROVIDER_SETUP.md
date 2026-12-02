@@ -1,35 +1,52 @@
 # Research Factory — Provider Setup and Cost Controls
 
-## Provider strategy
-The system uses replaceable adapters. Provider selection is not permanent and must be rechecked before use.
+## Current Phase 2 providers
+The live pipeline uses:
+- **Search:** Tavily Search API, basic depth, maximum five unique HTTPS results per run.
+- **Primary model:** Google Gemini Developer API, default model `gemini-3.8-flash`.
+- **Orchestration:** GitHub Actions manual dispatch.
+- **Output:** Markdown report uploaded as a workflow artifact for 14 days.
 
-### Search: Tavily candidate
-Tavily's official pricing page currently advertises 1,000 API credits/month on its Researcher free plan, with no credit card required. Basic search is documented as 1 credit per request; advanced search costs more. This allowance is subject to account eligibility, provider terms, and future changes.
+Provider selection is replaceable. Free quotas, model availability, terms and privacy can change; check the official pages before use.
+
+## Free-tier and privacy checks (2 December 2026)
+### Tavily
+The official pricing page advertises 1,000 API credits per month on the Researcher free plan and says no credit card is required. Credits stop when exhausted unless the account is upgraded. This system makes one basic search request with at most five results per run and does not retry quota errors.
 
 Official references:
 - Pricing: https://www.tavily.com/pricing
-- Credits and pricing: https://docs.tavily.com/documentation/api-credits
+- API credits: https://docs.tavily.com/documentation/api-credits
 - Search API: https://docs.tavily.com/documentation/api-reference/endpoint/search
 
-### Model: Groq candidate
-Groq exposes an OpenAI-compatible chat-completions API and a models endpoint. The current Free tier and model availability must be checked in the user's own console before configuring the system. Do not assume Developer-tier limits are free: Groq documents that upgrading to Developer tier requires a valid payment method and usage is billed.
+### Google Gemini API
+Google's official pricing page currently lists selected models with free input/output token access. The current documentation lists `gemini-3.8-flash` as a free-tier candidate. Google states that content submitted on the free tier may be used to improve its products. Use only public, non-confidential research. Never send private business plans, customer data, school records, personal information, credentials or production data.
+
+Do not enable billing or upgrade. The workflow makes one model call per report and stops on provider errors; it does not automatically retry or fall back to a paid model.
 
 Official references:
-- Models: https://console.groq.com/docs/models
-- Rate limits: https://console.groq.com/docs/rate-limits
-- API reference: https://console.groq.com/docs/api-reference
-- Billing FAQ: https://console.groq.com/docs/billing-faqs
+- Pricing and data-use terms: https://ai.google.dev/gemini-api/docs/pricing
+- REST API quickstart: https://ai.google.dev/gemini-api/docs/get-started
+- Models: https://ai.google.dev/gemini-api/docs/models
 
-## GitHub Actions secrets (configure only when ready)
-- TAVILY_API_KEY — search provider key.
-- GROQ_API_KEY — model provider key.
+## Required repository secrets
+The repository owner must add these separately to JennyJoshua/AI-Workforce-Laboratory:
+1. `TAVILY_API_KEY`
+2. `GEMINI_API_KEY`
 
-Add them under repository Settings → Secrets and variables → Actions → New repository secret. Never put values in issues, source files, workflow inputs, or chat messages.
+GitHub mobile/web: repository → Settings → Secrets and variables → Actions → New repository secret.
 
-## Cost and safety policy
-- Use only provider tiers that remain free under the user's current account terms.
-- Do not add a payment method, upgrade a plan, or enable paid usage.
-- Configure hard request caps and short output limits in the application.
-- Treat HTTP 402/429, quota errors, or billing warnings as a hard stop; never automatically retry into paid usage.
-- Do not reuse secrets from other repositories. Repository secrets are configured separately.
-- Before enabling the live AI workflow, verify the exact model ID, free-tier limits, retention/privacy terms, and account billing state.
+Do not paste either key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
+
+## Running a research job
+Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The report appears under the run's Artifacts section as a Markdown file.
+
+## Cost and safety limits
+- Basic Tavily search; maximum five unique HTTPS sources.
+- One Gemini request; maximum 3,500 output tokens.
+- No automatic retries or provider fallback.
+- HTTP 402/429 is a hard stop.
+- 35-second per-request timeout; 10-minute workflow timeout.
+- Report is a draft and must be independently checked.
+- The workflow has read-only repository permissions and cannot commit, merge or deploy.
+- Artifact retention is 14 days.
+- This is not a fully independent fact-check: citation markers are checked for known source IDs, but humans must open the sources and verify claim accuracy and context.
