@@ -121,7 +121,13 @@ def analyse(api_key: str, model: str, prompt: str) -> str:
     candidates = response.get("candidates")
     if not isinstance(candidates, list) or not candidates:
         raise ResearchError("AI provider returned no candidate response.")
-    parts = candidates[0].get("content", {}).get("parts", [])
+    candidate = candidates[0]
+    if not isinstance(candidate, dict):
+        raise ResearchError("AI provider returned a malformed candidate.")
+    content = candidate.get("content")
+    if not isinstance(content, dict) or not isinstance(content.get("parts"), list):
+        raise ResearchError("AI provider returned malformed response content.")
+    parts = content["parts"]
     result = "\n".join(p.get("text", "") for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str)).strip()
     if len(result) < 200:
         raise ResearchError("AI response was empty or too short to form a research report.")
