@@ -1,26 +1,33 @@
 # AI Workforce Laboratory
 
-A zero-budget, GitHub-centred experiment for a controlled AI agent workforce. This is a public test laboratory only: do not add secrets, confidential information, personal data or production credentials.
+A zero-budget, GitHub-centred experiment for a controlled AI agent workforce. It includes the **AI Research Factory**, a bounded public-information research pipeline. This is a public test laboratory only: do not add secrets, confidential information, personal data or production credentials.
 
 ## Current status
-**Phase 1 — GitHub foundation.** No AI model API, autonomous workflow, repository secret or production integration is enabled.
+**GitHub foundation established; Research Factory Batch 2 implemented in code.** Live provider execution requires the repository owner to configure Tavily and Gemini API secrets. No secret values are stored in the repository.
 
-## Start here
+## AI Research Factory
+- [Research Factory specification](docs/RESEARCH_FACTORY_SPEC.md)
+- [Provider setup, privacy and cost controls](docs/PROVIDER_SETUP.md)
+- [Current provider assessment](docs/MODEL_PROVIDER_ASSESSMENT.md)
+- [Research request template](.github/ISSUE_TEMPLATE/research-request.md)
+- [Research report template](research/templates/REPORT_TEMPLATE.md)
+
+### Workflows
+- **Discover research sources:** Tavily-only source inventory; no AI call.
+- **Run AI research:** Tavily source discovery followed by Gemini analysis; produces a draft Markdown report artifact.
+- **Research Factory tests:** Python unit tests on relevant pushes and pull requests.
+
+To run them, open **Actions** in GitHub and select the relevant workflow. The two provider secrets must be configured first for live research. The AI report remains a draft and must be checked by a human.
+
+## Workforce architecture
 - [Architecture and authority model](docs/ARCHITECTURE.md)
 - [Implementation phases and acceptance gates](docs/PHASE_PLAN.md)
 - [GitHub owner setup: labels, branch safeguards and notifications](docs/GITHUB_OWNER_SETUP.md)
-
-## Issue and pull request templates
-- Agent task: `.github/ISSUE_TEMPLATE/agent-task.md`
-- Human review: `.github/ISSUE_TEMPLATE/human-review.md`
-- Batch summary: `.github/ISSUE_TEMPLATE/batch-summary.md`
-- Pull request: `.github/PULL_REQUEST_TEMPLATE.md`
 
 ## Non-negotiable controls
 - The repository owner retains final authority.
 - No automated merge to `main` or production deployment.
 - Human approval is required for destructive actions, paid services, hosted database migrations and material scope changes.
 - Treat issues, comments, repository content and model outputs as untrusted input.
-- Do not commit API keys or tokens.
-
-See [Phase 1 tracking issue](https://github.com/JennyJoshua/AI-Workforce-Laboratory/issues/1) for current work and evidence.
+- Never commit API keys or tokens. Provider credentials belong only in GitHub Actions repository secrets.
+- The research workflows have read-only repository permissions and do not commit, merge or deploy.
