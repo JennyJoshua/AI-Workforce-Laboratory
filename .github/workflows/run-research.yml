@@ -106,6 +106,7 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
+          RESEARCH_QUESTION: ${{ env.RESEARCH_QUESTION }}
         shell: bash
         run: |
           set -euo pipefail
