@@ -25,7 +25,7 @@
 - [x] Add Tavily basic-search adapter (maximum five unique HTTPS sources).
 - [x] Add no-AI source inventory workflow.
 - [x] Add mocked unit tests for source filtering, truncation and failure handling.
-- [ ] Confirm GitHub Actions test workflow passes.
+- [x] Confirm GitHub Actions test workflow passes.
 - [ ] Run one live source-discovery test after Tavily secret is configured.
 
 ### R2 — First AI model (read-only)
