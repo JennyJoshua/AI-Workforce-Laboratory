@@ -39,10 +39,10 @@
 - [ ] Inspect output and verify source citations manually.
 
 ### R3 — Independent model review
-- [x] Add optional Groq critique using separate provider/model (`openai/gpt-oss-20b`).
+- [x] Add optional Groq critique using separate provider/model (openai/gpt-oss-20b).
 - [x] Reviewer failures are fail-soft; primary Gemini report remains available.
 - [x] Add tests for response parsing and unknown reviewer citations.
-- [ ] Configure optional `GROQ_API_KEY` and run a live review test.
+- [ ] Configure optional GROQ_API_KEY and run a live review test.
 - [ ] Verify critique against original sources.
 
 ### R4 — Automated draft publishing
@@ -52,9 +52,15 @@
 - [x] No auto-approval, auto-merge or deployment.
 - [ ] Verify a live run creates the expected draft PR.
 
-### R5 — Scheduled research and reusable integrations
-- [ ] Add approved recurring topics and schedule controls.
-- [ ] Provide a documented request interface for other repositories.
+### R5 — Scheduled research and reusable requests
+- [x] Add a validated catalog of three reusable public research requests.
+- [x] Add a request resolver for catalog and custom requests with bounded inputs.
+- [x] Add a weekly schedule trigger guarded by the opt-in repository variable ENABLE_SCHEDULED_RESEARCH=true.
+- [x] Scheduled runs use one fixed catalog topic, skip the optional Groq reviewer and retain artifact + draft-PR human review.
+- [x] Document the request contract and current cross-repository integration boundary.
+- [ ] Configure provider secrets and complete a live catalog-request test.
+- [ ] Owner may opt in to weekly scheduled runs after reviewing quota and privacy implications.
+- [ ] Implement a callable cross-repository reusable workflow only after the interface and permissions are separately reviewed.
 
 ## Workforce automation phases
 ### Phase 2 — Event automation without AI
