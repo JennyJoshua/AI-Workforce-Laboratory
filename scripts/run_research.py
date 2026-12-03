@@ -233,6 +233,13 @@ def render_report(question, purpose, geography, horizon, model, sources, analysi
         "- Do not use this report alone for high-stakes decisions.", ""])
     return "\n".join(lines)
 
+def should_run_groq_review(env: dict | None = None) -> bool:
+    values = os.environ if env is None else env
+    return values.get("SKIP_GROQ_REVIEW", "").strip().lower() != "true" and bool(
+        values.get("GROQ_API_KEY", "").strip()
+    )
+
+
 def main() -> int:
     try:
         question = required_env("RESEARCH_QUESTION", 1200)
@@ -253,9 +260,11 @@ def main() -> int:
         output_path = output_dir / f"research-{run_id}.md"
         output_path.write_text(report, encoding="utf-8")
 
-        reviewer_status = "SKIPPED — GROQ_API_KEY not configured"
+        skip_groq = os.getenv("SKIP_GROQ_REVIEW", "").strip().lower() == "true"
+        reviewer_status = ("SKIPPED — scheduled-run policy" if skip_groq
+                           else "SKIPPED — GROQ_API_KEY not configured")
         reviewer_path = None
-        groq_key = os.getenv("GROQ_API_KEY", "").strip()
+        groq_key = os.getenv("GROQ_API_KEY", "").strip() if not skip_groq else ""
         if groq_key:
             reviewer_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
             try:
