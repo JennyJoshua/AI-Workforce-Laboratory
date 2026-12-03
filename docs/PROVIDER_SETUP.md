@@ -5,7 +5,7 @@ The live pipeline uses:
 - **Search:** Tavily Search API, basic depth, maximum five unique HTTPS results per run.
 - **Primary model:** Google Gemini Developer API, default model `gemini-3.8-flash`.
 - **Orchestration:** GitHub Actions manual dispatch.
-- **Output:** Markdown report uploaded as a workflow artifact for 14 days.
+- **Output:** Markdown report and optional critique uploaded as a 14-day artifact; workflow then creates a unique report branch and draft PR for human review.
 
 Provider selection is replaceable. Free quotas, model availability, terms and privacy can change; check the official pages before use.
 
@@ -47,10 +47,10 @@ Official references:
 
 
 
-Do not paste either key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
+Do not paste any provider key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
 
 ## Running a research job
-Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The report appears under the run's Artifacts section as a Markdown file.
+Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
 ## Cost and safety limits
 - Basic Tavily search; maximum five unique HTTPS sources.
@@ -59,6 +59,6 @@ Open Actions → Run AI research → Run workflow. Supply a public research ques
 - HTTP 402/429 is a hard stop.
 - 35-second per-request timeout; 10-minute workflow timeout.
 - Report is a draft and must be independently checked.
-- The workflow has read-only repository permissions and cannot commit, merge or deploy.
+- The source-discovery and test workflows remain read-only. The manual research workflow has narrowly scoped `contents: write` and `pull-requests: write` permissions to publish the report branch and open a draft PR only. It cannot approve, merge or deploy.
 - Artifact retention is 14 days.
 - This is not a fully independent fact-check: citation markers are checked for known source IDs, but humans must open the sources and verify claim accuracy and context.
