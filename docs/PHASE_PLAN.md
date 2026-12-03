@@ -46,8 +46,11 @@
 - [ ] Verify critique against original sources.
 
 ### R4 — Automated draft publishing
-- [ ] Open a draft PR with report and run metadata.
-- [ ] Require human review; no auto-merge.
+- [x] Upload the report and optional critique artifact before publishing.
+- [x] Create a unique research branch and open a draft PR with run metadata and review instructions.
+- [x] Scope write permissions to the manual research workflow only.
+- [x] No auto-approval, auto-merge or deployment.
+- [ ] Verify a live run creates the expected draft PR.
 
 ### R5 — Scheduled research and reusable integrations
 - [ ] Add approved recurring topics and schedule controls.
