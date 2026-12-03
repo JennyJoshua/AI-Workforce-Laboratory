@@ -100,3 +100,11 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Tests cover request validation, source filtering, prompt injection boundaries, citations, limits and failures.
 - Reports remain drafts until human review.
 - Scheduled runs are disabled unless the repository owner opts in.
+
+## Cross-repository reuse
+- A separate callable workflow is provided at `.github/workflows/reusable-research.yml`.
+- It accepts validated custom public research inputs and explicit provider secrets.
+- It checks out the exact called-workflow repository and SHA via the GitHub job context, runs the central scripts, and uploads a report artifact to the caller's run.
+- It does not publish a branch or PR in either repository. Caller-side publication is deliberately separate and read-only by default.
+- Callers must pin the reusable workflow to a reviewed full commit SHA and store provider secrets in their own Actions secret store.
+- See `docs/REQUEST_INTERFACE.md` and `docs/examples/central-research-caller.yml`.
