@@ -50,6 +50,8 @@ Official references:
 Do not paste any provider key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
 
 ## Running a research job
+Before the first publishing run, check GitHub repository Settings → Actions → General and enable **Allow GitHub Actions to create and approve pull requests** under Workflow permissions. The workflow uses this capability only to open a draft PR; it does not approve one. The publishing job is restricted to manual dispatches from the protected `main` branch and checks out `main`, not an arbitrary dispatch branch. Merge the reviewed implementation PR to `main` before attempting a live publishing run.
+
 Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
 ## Cost and safety limits
