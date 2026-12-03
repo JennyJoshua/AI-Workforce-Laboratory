@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest.mock import MagicMock
 from unittest.mock import patch
 
 from scripts import run_research
@@ -110,6 +111,59 @@ class ResearchPipelineTests(unittest.TestCase):
 
     def test_reviewer_may_flag_without_citation(self):
         run_research.validate_reviewer_citations("The supplied evidence is insufficient.", [{"id": "S1"}])
+
+
+    def test_gemini_503_retries_with_bounded_backoff_then_succeeds(self):
+        from urllib.error import HTTPError
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true}'
+        failures = [
+            HTTPError("https://api.example", 503, "overloaded", {}, None),
+            HTTPError("https://api.example", 503, "overloaded", {}, None),
+            response,
+        ]
+        with patch.object(run_research.urllib.request, "urlopen", side_effect=failures) as urlopen, \
+             patch.object(run_research.time, "sleep") as sleep, \
+             patch.object(run_research.random, "uniform", return_value=0.25):
+            result = run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                            retry_gemini_503=True)
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2.25, 4.25])
+
+    def test_gemini_persistent_503_stops_after_three_total_attempts(self):
+        from urllib.error import HTTPError
+        failure = HTTPError("https://api.example", 503, "overloaded", {}, None)
+        with patch.object(run_research.urllib.request, "urlopen", side_effect=failure) as urlopen, \
+             patch.object(run_research.time, "sleep"), \
+             patch.object(run_research.random, "uniform", return_value=0):
+            with self.assertRaisesRegex(run_research.ResearchError, "Google Gemini API request failed \\(HTTP 503\\) after 3 attempts"):
+                run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                       retry_gemini_503=True)
+        self.assertEqual(urlopen.call_count, 3)
+
+    def test_only_gemini_503_is_retried(self):
+        from urllib.error import HTTPError
+        for status in (400, 403, 429):
+            failure = HTTPError("https://api.example", status, "failure", {}, None)
+            with self.subTest(status=status), \
+                 patch.object(run_research.urllib.request, "urlopen", side_effect=failure) as urlopen, \
+                 patch.object(run_research.time, "sleep") as sleep:
+                with self.assertRaises(run_research.ResearchError):
+                    run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                           retry_gemini_503=True)
+                self.assertEqual(urlopen.call_count, 1)
+                sleep.assert_not_called()
+
+    def test_tavily_503_is_not_retried(self):
+        from urllib.error import HTTPError
+        failure = HTTPError("https://api.example", 503, "failure", {}, None)
+        with patch.object(run_research.urllib.request, "urlopen", side_effect=failure) as urlopen, \
+             patch.object(run_research.time, "sleep") as sleep:
+            with self.assertRaises(run_research.ResearchError):
+                run_research.post_json("https://api.example", {}, provider="Tavily Search API")
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()
