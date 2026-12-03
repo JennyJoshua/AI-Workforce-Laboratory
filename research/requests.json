@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "description": "Approved public-information research requests. Never store secrets or personal/confidential data here.",
+  "requests": [
+    {
+      "id": "png-sme-digital-services",
+      "title": "Papua New Guinea SME digital services opportunity scan",
+      "question": "What publicly evidenced unmet digital-service needs, adoption barriers, and commercially viable service opportunities exist for small and medium-sized businesses in Papua New Guinea?",
+      "purpose": "Identify evidence-backed opportunities for affordable websites, business automation, digital workflows, and AI-enabled services.",
+      "geography": "Papua New Guinea",
+      "time_horizon": "Current position; prioritize evidence published in the last 24 months"
+    },
+    {
+      "id": "png-public-procurement",
+      "title": "Papua New Guinea public procurement and project signals",
+      "question": "What publicly available procurement notices, project announcements, grants, and supplier-opportunity signals are relevant to small businesses in Papua New Guinea?",
+      "purpose": "Map public opportunity signals and identify official sources that require direct verification before any business decision.",
+      "geography": "Papua New Guinea",
+      "time_horizon": "Current and upcoming opportunities; prioritize the last 12 months"
+    },
+    {
+      "id": "ai-automation-market",
+      "title": "AI and automation opportunities for PNG and Pacific SMEs",
+      "question": "Which practical AI and workflow-automation use cases are emerging for small businesses in Papua New Guinea and the Pacific, and what evidence exists of demand, affordability, and implementation barriers?",
+      "purpose": "Track practical service opportunities, open-source tools, adoption constraints, and low-cost delivery models.",
+      "geography": "Papua New Guinea and the Pacific",
+      "time_horizon": "Current position; prioritize evidence published in the last 18 months"
+    }
+  ]
+}
