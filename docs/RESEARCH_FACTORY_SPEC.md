@@ -1,7 +1,7 @@
 # AI Research Factory — System Specification
 
 ## Purpose
-A reusable, GitHub Actions-driven public-information research system. A user submits a question; bounded source discovery collects evidence; one AI model analyses the supplied evidence; a report is produced for human review.
+A reusable, GitHub Actions-driven public-information research system. A user submits a question or selects an approved catalog request; bounded source discovery collects evidence; one AI model analyses the supplied evidence; a report is produced for human review.
 
 This is a public laboratory. Never submit confidential, personal, school, customer, financial-account, or production data.
 
@@ -17,18 +17,29 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 
 ## Workflows
 1. **Discover research sources:** manual dispatch; Tavily basic search; at most five unique HTTPS sources; creates a source inventory artifact; no AI model is called.
-2. **Run AI research:** manual dispatch; Tavily source discovery followed by one Gemini request; optionally calls a separate Groq model to challenge the draft; uploads available Markdown artifacts.
+2. **Run AI research:** manual dispatch supports custom questions or three approved catalog request IDs. A weekly schedule is also defined, but the scheduled job is skipped unless repository variable ENABLE_SCHEDULED_RESEARCH is exactly true. Scheduled runs use only the fixed PNG SME digital-services catalog request and skip optional Groq review.
 3. **Research Factory tests:** mocked Python tests run on relevant pushes and pull requests.
 
+## Request catalog and interface
+- Catalog: research/requests.json.
+- Resolver: scripts/load_research_request.py.
+- Catalog entries have stable IDs, title, question, purpose, geography and time horizon.
+- The resolver rejects unknown IDs, malformed catalog structure, missing required fields and overlong values.
+- Custom questions remain available for manual dispatch.
+- See docs/REQUEST_INTERFACE.md for the request contract and cross-repository integration boundary.
+- The catalog is repository-local today. A callable workflow for other repositories is intentionally deferred; the current pipeline assumes the workflow's own repository contains the scripts and request catalog.
+
 ## Current implementation
-- Request interface: GitHub Actions manual dispatch inputs (question, purpose, geography, time horizon).
+- Request interface: GitHub Actions manual dispatch inputs or a validated catalog ID.
 - Search: Tavily Search API, basic depth, at most five unique HTTPS results.
-- AI analysis: Google Gemini Developer API REST adapter; default model `gemini-3.8-flash`, configurable via `GEMINI_MODEL`.
-- Storage: Markdown workflow artifact with 14-day retention, plus a report-only branch and draft PR. The manual research workflow has `contents: write` and `pull-requests: write` solely for this publication step.
-- Provider secrets: required `TAVILY_API_KEY` and `GEMINI_API_KEY`, plus optional `GROQ_API_KEY`; stored as repository Actions secrets only.
+- AI analysis: Google Gemini Developer API REST adapter; default model gemini-3.8-flash, configurable via GEMINI_MODEL.
+- Optional reviewer: Groq API using openai/gpt-oss-20b; skipped for scheduled runs and optional for manual runs.
+- Storage: Markdown workflow artifact with 14-day retention, plus a report-only branch and draft PR. The research workflow has contents: write and pull-requests: write solely for this publication step.
+- Provider secrets: required TAVILY_API_KEY and GEMINI_API_KEY, plus optional GROQ_API_KEY; stored as repository Actions secrets only.
 - Limits: 35-second provider timeout, 3,500 maximum output tokens, one request per provider, no automatic retries, 10-minute workflow timeout.
 - Required Tavily/Gemini quota or billing errors (HTTP 402/429) stop the research run. Optional Groq reviewer errors are recorded as a skipped/failed critique and do not discard the primary report. No paid fallback.
-- Source-discovery and test workflows remain read-only. The manual research workflow alone has scoped write permissions to push a unique report branch and open a draft PR; its publishing job runs only for manual dispatches from `main` and checks out `main`. It has no approval, merge or deployment permissions. Repository Actions settings must allow the `GITHUB_TOKEN` to create pull requests.
+- The publishing job runs only from main and checks out main. It has no approval, merge or deployment permissions. Repository Actions settings must allow the GITHUB_TOKEN to create pull requests.
+- Scheduled execution is weekly (Sunday 20:00 UTC) but disabled by default. The owner must deliberately set repository variable ENABLE_SCHEDULED_RESEARCH=true to opt in. A scheduled run uses one research request and omits Groq to conserve quota. Disabling or leaving the variable unset prevents provider calls from the schedule.
 
 ## Research report structure
 1. Question, purpose and scope
@@ -72,11 +83,15 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - [ ] Manually verify critique against original sources.
 ### R4 — Draft publishing
 - [x] Upload report and optional critique artifact before PR creation.
-- [x] Create a unique report branch and draft PR with run metadata and human-review checklist.
+- [x] Create a unique report branch and draft PR with human-review checklist.
 - [x] No auto-approval, auto-merge or deployment.
-- [ ] Merge the reviewed implementation to `main`, enable the repository Actions setting allowing `GITHUB_TOKEN` PR creation, and verify one live run creates a draft PR.
-### R5 — Scheduling and integrations
-- [ ] Add owner-approved recurring topics and reusable cross-repository interface.
+- [ ] Merge the reviewed implementation to main, enable the repository Actions setting allowing GITHUB_TOKEN PR creation, and verify one live run creates a draft PR.
+### R5 — Scheduling and reusable requests
+- [x] Add catalog-backed request selection and validation.
+- [x] Add weekly schedule trigger with an explicit repository-variable opt-in.
+- [x] Document the request contract and integration boundary.
+- [ ] Complete a live catalog-request run after credentials and merge.
+- [ ] Review and separately approve any cross-repository callable workflow.
 
 ## Acceptance criteria
 - Public research can be dispatched from GitHub mobile without a local computer.
@@ -84,3 +99,4 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Reports retain source URLs, timestamps, model metadata and uncertainty.
 - Tests cover request validation, source filtering, prompt injection boundaries, citations, limits and failures.
 - Reports remain drafts until human review.
+- Scheduled runs are disabled unless the repository owner opts in.
