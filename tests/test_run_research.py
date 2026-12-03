@@ -6,6 +6,17 @@ from scripts import run_research
 
 
 class ResearchPipelineTests(unittest.TestCase):
+    def test_scheduled_policy_skips_optional_reviewer_even_when_key_exists(self):
+        self.assertFalse(run_research.should_run_groq_review({
+            "SKIP_GROQ_REVIEW": "true", "GROQ_API_KEY": "configured"
+        }))
+        self.assertTrue(run_research.should_run_groq_review({
+            "SKIP_GROQ_REVIEW": "false", "GROQ_API_KEY": "configured"
+        }))
+        self.assertFalse(run_research.should_run_groq_review({
+            "SKIP_GROQ_REVIEW": "false", "GROQ_API_KEY": ""
+        }))
+
     def test_missing_keys_fails_before_any_network_call(self):
         with patch.dict(os.environ, {
             "RESEARCH_QUESTION": "Research PNG SME opportunities",
