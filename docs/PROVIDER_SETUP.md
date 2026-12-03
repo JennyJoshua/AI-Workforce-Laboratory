@@ -50,7 +50,7 @@ Official references:
 Do not paste any provider key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
 
 ## Running a research job
-Before the first publishing run, check GitHub repository Settings → Actions → General and enable **Allow GitHub Actions to create and approve pull requests** under Workflow permissions. The workflow uses this capability only to open a draft PR; it does not approve one. The publishing job is restricted to manual dispatches from the protected `main` branch and checks out `main`, not an arbitrary dispatch branch. Merge the reviewed implementation PR to `main` before attempting a live publishing run.
+Before the first publishing run, check GitHub repository Settings → Actions → General and enable **Allow GitHub Actions to create and approve pull requests** under Workflow permissions. The workflow uses this capability only to open a draft PR; it does not approve one. The publishing job runs only from the protected `main` branch and checks out `main`, not an arbitrary dispatch branch. Scheduled runs are weekly but disabled unless the owner sets `ENABLE_SCHEDULED_RESEARCH=true`; they use one catalog request and skip Groq. Merge the reviewed implementation PR to `main` before attempting a live publishing run.
 
 Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
@@ -61,6 +61,6 @@ Open Actions → Run AI research → Run workflow. Supply a public research ques
 - HTTP 402/429 is a hard stop.
 - 35-second per-request timeout; 10-minute workflow timeout.
 - Report is a draft and must be independently checked.
-- The source-discovery and test workflows remain read-only. The manual research workflow has narrowly scoped `contents: write` and `pull-requests: write` permissions to publish the report branch and open a draft PR only. It cannot approve, merge or deploy.
+- The source-discovery and test workflows remain read-only. The research workflow has narrowly scoped `contents: write` and `pull-requests: write` permissions to publish the report branch and open a draft PR only. It cannot approve, merge or deploy.
 - Artifact retention is 14 days.
 - This is not a fully independent fact-check: citation markers are checked for known source IDs, but humans must open the sources and verify claim accuracy and context.
