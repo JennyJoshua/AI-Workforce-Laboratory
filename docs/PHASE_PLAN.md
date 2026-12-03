@@ -60,7 +60,11 @@
 - [x] Document the request contract and current cross-repository integration boundary.
 - [ ] Configure provider secrets and complete a live catalog-request test.
 - [ ] Owner may opt in to weekly scheduled runs after reviewing quota and privacy implications.
-- [ ] Implement a callable cross-repository reusable workflow only after the interface and permissions are separately reviewed.
+- [x] Add a callable cross-repository workflow with explicit inputs/secrets, read-only permissions, exact called-workflow checkout and caller-owned report artifact.
+- [x] Add a copy-ready caller example and document SHA pinning, quota ownership and permission boundaries.
+- [ ] Run CI against the reusable workflow and request-resolver tests; validate YAML/workflow semantics.
+- [ ] After merge, publish a reviewed immutable commit reference and test from a separate repository.
+- [ ] Configure provider secrets in each caller repository; central repository secrets are not inherited.
 
 ## Workforce automation phases
 ### Phase 2 — Event automation without AI
