@@ -28,7 +28,7 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Provider secrets: required `TAVILY_API_KEY` and `GEMINI_API_KEY`, plus optional `GROQ_API_KEY`; stored as repository Actions secrets only.
 - Limits: 35-second provider timeout, 3,500 maximum output tokens, one request per provider, no automatic retries, 10-minute workflow timeout.
 - Required Tavily/Gemini quota or billing errors (HTTP 402/429) stop the research run. Optional Groq reviewer errors are recorded as a skipped/failed critique and do not discard the primary report. No paid fallback.
-- Source-discovery and test workflows remain read-only. The manual research workflow alone has scoped write permissions to push a unique report branch and open a draft PR; it has no approval, merge or deployment permissions.
+- Source-discovery and test workflows remain read-only. The manual research workflow alone has scoped write permissions to push a unique report branch and open a draft PR; its publishing job runs only for manual dispatches from `main` and checks out `main`. It has no approval, merge or deployment permissions. Repository Actions settings must allow the `GITHUB_TOKEN` to create pull requests.
 
 ## Research report structure
 1. Question, purpose and scope
@@ -74,7 +74,7 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - [x] Upload report and optional critique artifact before PR creation.
 - [x] Create a unique report branch and draft PR with run metadata and human-review checklist.
 - [x] No auto-approval, auto-merge or deployment.
-- [ ] Verify one live run creates a draft PR.
+- [ ] Merge the reviewed implementation to `main`, enable the repository Actions setting allowing `GITHUB_TOKEN` PR creation, and verify one live run creates a draft PR.
 ### R5 — Scheduling and integrations
 - [ ] Add owner-approved recurring topics and reusable cross-repository interface.
 
