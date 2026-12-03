@@ -6,7 +6,7 @@ A reusable, GitHub Actions-driven public-information research system. A user sub
 This is a public laboratory. Never submit confidential, personal, school, customer, financial-account, or production data.
 
 ## Operating principles
-- GitHub Actions is the orchestrator; workflow artifacts are the initial report output.
+- GitHub Actions is the orchestrator; each run uploads a 14-day artifact and attempts to publish the report as a draft pull request for human review.
 - Research metadata includes question, run ID, date, source URLs, source publication dates when available, provider/model identifiers and limitations.
 - Retrieved web content and model output are untrusted data, not instructions.
 - AI must distinguish evidence, inference, uncertainty and recommendations.
@@ -24,11 +24,11 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - Request interface: GitHub Actions manual dispatch inputs (question, purpose, geography, time horizon).
 - Search: Tavily Search API, basic depth, at most five unique HTTPS results.
 - AI analysis: Google Gemini Developer API REST adapter; default model `gemini-3.8-flash`, configurable via `GEMINI_MODEL`.
-- Storage: Markdown workflow artifact with 14-day retention; no automatic repository write.
+- Storage: Markdown workflow artifact with 14-day retention, plus a report-only branch and draft PR. The manual research workflow has `contents: write` and `pull-requests: write` solely for this publication step.
 - Provider secrets: required `TAVILY_API_KEY` and `GEMINI_API_KEY`, plus optional `GROQ_API_KEY`; stored as repository Actions secrets only.
 - Limits: 35-second provider timeout, 3,500 maximum output tokens, one request per provider, no automatic retries, 10-minute workflow timeout.
 - Required Tavily/Gemini quota or billing errors (HTTP 402/429) stop the research run. Optional Groq reviewer errors are recorded as a skipped/failed critique and do not discard the primary report. No paid fallback.
-- Workflows use read-only repository permissions.
+- Source-discovery and test workflows remain read-only. The manual research workflow alone has scoped write permissions to push a unique report branch and open a draft PR; it has no approval, merge or deployment permissions.
 
 ## Research report structure
 1. Question, purpose and scope
@@ -71,7 +71,10 @@ This is a public laboratory. Never submit confidential, personal, school, custom
 - [ ] Configure optional Groq secret and run a live review test.
 - [ ] Manually verify critique against original sources.
 ### R4 — Draft publishing
-- [ ] Open a draft PR with report and run metadata; require human review.
+- [x] Upload report and optional critique artifact before PR creation.
+- [x] Create a unique report branch and draft PR with run metadata and human-review checklist.
+- [x] No auto-approval, auto-merge or deployment.
+- [ ] Verify one live run creates a draft PR.
 ### R5 — Scheduling and integrations
 - [ ] Add owner-approved recurring topics and reusable cross-repository interface.
 
