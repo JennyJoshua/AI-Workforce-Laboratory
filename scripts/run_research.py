@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a bounded public-web research task using Tavily + Gemini."""
 from __future__ import annotations
-import json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import json, os, random, re, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,6 +12,8 @@ MAX_RESULTS = 5
 MAX_SOURCE_CHARS = 2800
 MAX_OUTPUT_TOKENS = 3500
 TIMEOUT_SECONDS = 35
+GEMINI_503_MAX_ATTEMPTS = 3  # Initial request plus at most two retries.
+GEMINI_503_BACKOFF_BASE_SECONDS = 2
 
 class ResearchError(Exception):
     pass
@@ -24,21 +26,31 @@ def required_env(name: str, limit: int) -> str:
         raise ResearchError(f"Research input {name} exceeds {limit} characters.")
     return value
 
-def post_json(url: str, payload: dict, headers: dict | None = None, provider: str = "Provider") -> dict:
+def post_json(url: str, payload: dict, headers: dict | None = None, provider: str = "Provider",
+              retry_gemini_503: bool = False) -> dict:
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", **(headers or {})}, method="POST")
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            parsed = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as error:
-        if error.code in (402, 429):
-            raise ResearchError(f"{provider} quota or billing limit reached (HTTP {error.code}); stopped without retry.") from None
-        raise ResearchError(f"{provider} request failed (HTTP {error.code}); stopped without retry.") from None
-    except urllib.error.URLError:
-        raise ResearchError(f"{provider} connection failed; stopped without retry.") from None
-    except (TimeoutError, json.JSONDecodeError):
-        raise ResearchError(f"{provider} timed out or returned invalid JSON; stopped without retry.") from None
+    max_attempts = GEMINI_503_MAX_ATTEMPTS if retry_gemini_503 and provider == "Google Gemini API" else 1
+    for attempt in range(1, max_attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                parsed = json.loads(response.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as error:
+            if error.code == 503 and attempt < max_attempts:
+                delay = GEMINI_503_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)) + random.uniform(0, 0.5)
+                print(f"::notice::Google Gemini API returned HTTP 503; retry {attempt}/{max_attempts - 1} in {delay:.2f}s.")
+                time.sleep(delay)
+                continue
+            if error.code in (402, 429):
+                raise ResearchError(f"{provider} quota or billing limit reached (HTTP {error.code}); stopped without retry.") from None
+            suffix = f" after {attempt} attempts" if error.code == 503 and max_attempts > 1 else ""
+            raise ResearchError(f"{provider} request failed (HTTP {error.code}){suffix}; stopped without further retry.") from None
+        except urllib.error.URLError:
+            raise ResearchError(f"{provider} connection failed; stopped without retry.") from None
+        except (TimeoutError, json.JSONDecodeError):
+            raise ResearchError(f"{provider} timed out or returned invalid JSON; stopped without retry.") from None
     if not isinstance(parsed, dict):
         raise ResearchError(f"{provider} returned an invalid response structure.")
     return parsed
@@ -117,7 +129,7 @@ def analyse(api_key: str, model: str, prompt: str) -> str:
     response = post_json(f"{GEMINI_BASE}/{model}:generateContent", {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": MAX_OUTPUT_TOKENS}},
-        {"x-goog-api-key": api_key}, provider="Google Gemini API")
+        {"x-goog-api-key": api_key}, provider="Google Gemini API", retry_gemini_503=True)
     candidates = response.get("candidates")
     if not isinstance(candidates, list) or not candidates:
         raise ResearchError("AI provider returned no candidate response.")
