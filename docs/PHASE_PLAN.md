@@ -48,7 +48,7 @@
 ### R4 — Automated draft publishing
 - [x] Upload the report and optional critique artifact before publishing.
 - [x] Create a unique research branch and open a draft PR with run metadata and review instructions.
-- [x] Scope write permissions to the manual research workflow only.
+- [x] Scope write permissions to the research workflow only; scheduled execution is separately opt-in.
 - [x] No auto-approval, auto-merge or deployment.
 - [ ] Verify a live run creates the expected draft PR.
 
