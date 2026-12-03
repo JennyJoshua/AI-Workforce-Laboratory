@@ -54,6 +54,9 @@ Before the first publishing run, check GitHub repository Settings → Actions �
 
 Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
+## Provider error diagnostics
+Runtime errors identify the provider role (Tavily Search API, Google Gemini API, or Groq Reviewer API) and HTTP status or generic connection/response failure. Error messages deliberately omit request URLs, response bodies, authorization headers and secret values. The pipeline still stops without automatic retries or provider fallback.
+
 ## Cost and safety limits
 - Basic Tavily search; maximum five unique HTTPS sources.
 - One Gemini request; maximum 3,500 output tokens.

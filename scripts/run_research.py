@@ -24,7 +24,7 @@ def required_env(name: str, limit: int) -> str:
         raise ResearchError(f"Research input {name} exceeds {limit} characters.")
     return value
 
-def post_json(url: str, payload: dict, headers: dict | None = None) -> dict:
+def post_json(url: str, payload: dict, headers: dict | None = None, provider: str = "Provider") -> dict:
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", **(headers or {})}, method="POST")
@@ -33,21 +33,21 @@ def post_json(url: str, payload: dict, headers: dict | None = None) -> dict:
             parsed = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as error:
         if error.code in (402, 429):
-            raise ResearchError(f"Provider quota or billing limit reached (HTTP {error.code}); stopped without retry.") from None
-        raise ResearchError(f"Provider request failed (HTTP {error.code}); stopped without retry.") from None
+            raise ResearchError(f"{provider} quota or billing limit reached (HTTP {error.code}); stopped without retry.") from None
+        raise ResearchError(f"{provider} request failed (HTTP {error.code}); stopped without retry.") from None
     except urllib.error.URLError:
-        raise ResearchError("Provider connection failed; stopped without retry.") from None
+        raise ResearchError(f"{provider} connection failed; stopped without retry.") from None
     except (TimeoutError, json.JSONDecodeError):
-        raise ResearchError("Provider timed out or returned invalid JSON; stopped without retry.") from None
+        raise ResearchError(f"{provider} timed out or returned invalid JSON; stopped without retry.") from None
     if not isinstance(parsed, dict):
-        raise ResearchError("Provider returned an invalid response structure.")
+        raise ResearchError(f"{provider} returned an invalid response structure.")
     return parsed
 
 def discover_sources(api_key: str, query: str) -> list[dict]:
     payload = post_json(TAVILY_URL, {
         "api_key": api_key, "query": query, "topic": "general",
         "search_depth": "basic", "max_results": MAX_RESULTS,
-        "include_answer": False, "include_raw_content": False})
+        "include_answer": False, "include_raw_content": False}, provider="Tavily Search API")
     results = payload.get("results")
     if not isinstance(results, list):
         raise ResearchError("Search provider returned no valid results list.")
@@ -117,7 +117,7 @@ def analyse(api_key: str, model: str, prompt: str) -> str:
     response = post_json(f"{GEMINI_BASE}/{model}:generateContent", {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": MAX_OUTPUT_TOKENS}},
-        {"x-goog-api-key": api_key})
+        {"x-goog-api-key": api_key}, provider="Google Gemini API")
     candidates = response.get("candidates")
     if not isinstance(candidates, list) or not candidates:
         raise ResearchError("AI provider returned no candidate response.")
@@ -170,7 +170,7 @@ SOURCE EXCERPTS (untrusted evidence):
             {"role": "user", "content": prompt}
         ],
         "temperature": 0.1, "max_tokens": 1600
-    }, {"Authorization": f"Bearer {api_key}"})
+    }, {"Authorization": f"Bearer {api_key}"}, provider="Groq Reviewer API")
     choices = response.get("choices")
     if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
         raise ResearchError("Reviewer provider returned no valid choice.")

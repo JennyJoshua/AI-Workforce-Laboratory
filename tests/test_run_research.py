@@ -72,6 +72,14 @@ class ResearchPipelineTests(unittest.TestCase):
             with self.assertRaisesRegex(run_research.ResearchError, "malformed candidate"):
                 run_research.analyse("fake", "gemini-3.8-flash", "test prompt")
 
+    def test_provider_identity_is_included_in_http_errors_without_response_details(self):
+        from urllib.error import HTTPError
+        with patch.object(run_research.urllib.request, "urlopen",
+                          side_effect=HTTPError("https://api.example", 503, "unavailable", {}, None)) as urlopen:
+            with self.assertRaisesRegex(run_research.ResearchError, "Tavily Search API request failed \(HTTP 503\)"):
+                run_research.post_json("https://api.example", {}, provider="Tavily Search API")
+            self.assertEqual(urlopen.call_count, 1)
+
     def test_quota_error_is_not_retried(self):
         from urllib.error import HTTPError
         with patch.object(run_research.urllib.request, "urlopen",
