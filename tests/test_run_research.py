@@ -6,6 +6,17 @@ from scripts import run_research
 
 
 class ResearchPipelineTests(unittest.TestCase):
+    def test_scheduled_policy_skips_optional_reviewer_even_when_key_exists(self):
+        self.assertFalse(run_research.should_run_groq_review({
+            "SKIP_GROQ_REVIEW": "true", "GROQ_API_KEY": "configured"
+        }))
+        self.assertTrue(run_research.should_run_groq_review({
+            "SKIP_GROQ_REVIEW": "false", "GROQ_API_KEY": "configured"
+        }))
+        self.assertFalse(run_research.should_run_groq_review({
+            "SKIP_GROQ_REVIEW": "false", "GROQ_API_KEY": ""
+        }))
+
     def test_missing_keys_fails_before_any_network_call(self):
         with patch.dict(os.environ, {
             "RESEARCH_QUESTION": "Research PNG SME opportunities",
@@ -69,6 +80,28 @@ class ResearchPipelineTests(unittest.TestCase):
                 run_research.post_json("https://api.example", {})
             self.assertEqual(urlopen.call_count, 1)
 
+
+    def test_groq_reviewer_extracts_openai_compatible_response(self):
+        response = {"choices": [{"message": {"content":
+            "## Overall assessment\\nThe report needs more evidence. [S1] " + ("x" * 190)}}]}
+        with patch.object(run_research, "post_json", return_value=response) as post:
+            result = run_research.review_with_groq("fake", "openai/gpt-oss-20b",
+                "Question", [{"id": "S1", "title": "Source", "url": "https://example.org",
+                "published_date": "2026", "content": "Evidence"}], "Draft report")
+        self.assertIn("Overall assessment", result)
+        self.assertIn("api.groq.com/openai/v1/chat/completions", post.call_args.args[0])
+
+    def test_groq_reviewer_rejects_malformed_response(self):
+        with patch.object(run_research, "post_json", return_value={"choices": []}):
+            with self.assertRaisesRegex(run_research.ResearchError, "no valid choice"):
+                run_research.review_with_groq("fake", "openai/gpt-oss-20b", "Q", [], "Draft")
+
+    def test_reviewer_unknown_citation_is_rejected(self):
+        with self.assertRaisesRegex(run_research.ResearchError, "unknown source IDs"):
+            run_research.validate_reviewer_citations("Concern [S9]", [{"id": "S1"}])
+
+    def test_reviewer_may_flag_without_citation(self):
+        run_research.validate_reviewer_citations("The supplied evidence is insufficient.", [{"id": "S1"}])
 
 if __name__ == "__main__":
     unittest.main()

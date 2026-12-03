@@ -25,7 +25,7 @@
 - [x] Add Tavily basic-search adapter (maximum five unique HTTPS sources).
 - [x] Add no-AI source inventory workflow.
 - [x] Add mocked unit tests for source filtering, truncation and failure handling.
-- [ ] Confirm GitHub Actions test workflow passes.
+- [x] Confirm GitHub Actions test workflow passes.
 - [ ] Run one live source-discovery test after Tavily secret is configured.
 
 ### R2 — First AI model (read-only)
@@ -39,16 +39,32 @@
 - [ ] Inspect output and verify source citations manually.
 
 ### R3 — Independent model review
-- [ ] Add optional second-model critique and disagreement report.
-- [ ] Test model failure, quota exhaustion, prompt injection and citation hallucination.
+- [x] Add optional Groq critique using separate provider/model (openai/gpt-oss-20b).
+- [x] Reviewer failures are fail-soft; primary Gemini report remains available.
+- [x] Add tests for response parsing and unknown reviewer citations.
+- [ ] Configure optional GROQ_API_KEY and run a live review test.
+- [ ] Verify critique against original sources.
 
 ### R4 — Automated draft publishing
-- [ ] Open a draft PR with report and run metadata.
-- [ ] Require human review; no auto-merge.
+- [x] Upload the report and optional critique artifact before publishing.
+- [x] Create a unique research branch and open a draft PR with run metadata and review instructions.
+- [x] Scope write permissions to the research workflow only; scheduled execution is separately opt-in.
+- [x] No auto-approval, auto-merge or deployment.
+- [ ] Verify a live run creates the expected draft PR.
 
-### R5 — Scheduled research and reusable integrations
-- [ ] Add approved recurring topics and schedule controls.
-- [ ] Provide a documented request interface for other repositories.
+### R5 — Scheduled research and reusable requests
+- [x] Add a validated catalog of three reusable public research requests.
+- [x] Add a request resolver for catalog and custom requests with bounded inputs.
+- [x] Add a weekly schedule trigger guarded by the opt-in repository variable ENABLE_SCHEDULED_RESEARCH=true.
+- [x] Scheduled runs use one fixed catalog topic, skip the optional Groq reviewer and retain artifact + draft-PR human review.
+- [x] Document the request contract and current cross-repository integration boundary.
+- [ ] Configure provider secrets and complete a live catalog-request test.
+- [ ] Owner may opt in to weekly scheduled runs after reviewing quota and privacy implications.
+- [x] Add a callable cross-repository workflow with explicit inputs/secrets, read-only permissions, exact called-workflow checkout and caller-owned report artifact.
+- [x] Add a copy-ready caller example and document SHA pinning, quota ownership and permission boundaries.
+- [ ] Run CI against the reusable workflow and request-resolver tests; validate YAML/workflow semantics.
+- [ ] After merge, publish a reviewed immutable commit reference and test from a separate repository.
+- [ ] Configure provider secrets in each caller repository; central repository secrets are not inherited.
 
 ## Workforce automation phases
 ### Phase 2 — Event automation without AI

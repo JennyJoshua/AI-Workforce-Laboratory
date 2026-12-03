@@ -5,7 +5,7 @@ The live pipeline uses:
 - **Search:** Tavily Search API, basic depth, maximum five unique HTTPS results per run.
 - **Primary model:** Google Gemini Developer API, default model `gemini-3.8-flash`.
 - **Orchestration:** GitHub Actions manual dispatch.
-- **Output:** Markdown report uploaded as a workflow artifact for 14 days.
+- **Output:** Markdown report and optional critique uploaded as a 14-day artifact; workflow then creates a unique report branch and draft PR for human review.
 
 Provider selection is replaceable. Free quotas, model availability, terms and privacy can change; check the official pages before use.
 
@@ -35,10 +35,24 @@ The repository owner must add these separately to JennyJoshua/AI-Workforce-Labor
 
 GitHub mobile/web: repository → Settings → Secrets and variables → Actions → New repository secret.
 
-Do not paste either key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
+## Optional independent reviewer
+To enable the second-model critique, add `GROQ_API_KEY` as an optional repository Actions secret. The workflow uses `openai/gpt-oss-20b` by default. If the secret is absent, the primary report still completes and the workflow summary records that review was skipped. If Groq returns a quota, billing, connection or response error, the primary report is retained and the reviewer is marked as failed softly.
+
+Groq publishes a Free plan with finite model-specific limits. Check the Limits page in your account because exact limits can vary. Do not upgrade to the paid Developer tier or add a payment method for this project. The reviewer uses the same evidence set as Gemini and does not independently browse; it is a challenge pass, not a second fact-finding run.
+
+Official references:
+- Rate limits: https://console.groq.com/docs/rate-limits
+- Billing FAQs: https://console.groq.com/docs/billing-faqs
+- API reference: https://console.groq.com/docs/openai
+
+
+
+Do not paste any provider key into an issue, chat, source file, workflow input, commit, log, or report. Secrets configured in another repository are not automatically available here. Do not reuse a key from another project unless you intentionally decide to share its provider account and understand the quota implications.
 
 ## Running a research job
-Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The report appears under the run's Artifacts section as a Markdown file.
+Before the first publishing run, check GitHub repository Settings → Actions → General and enable **Allow GitHub Actions to create and approve pull requests** under Workflow permissions. The workflow uses this capability only to open a draft PR; it does not approve one. The publishing job runs only from the protected `main` branch and checks out `main`, not an arbitrary dispatch branch. Scheduled runs are weekly but disabled unless the owner sets `ENABLE_SCHEDULED_RESEARCH=true`; they use one catalog request and skip Groq. Merge the reviewed implementation PR to `main` before attempting a live publishing run.
+
+Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
 ## Cost and safety limits
 - Basic Tavily search; maximum five unique HTTPS sources.
@@ -47,6 +61,6 @@ Open Actions → Run AI research → Run workflow. Supply a public research ques
 - HTTP 402/429 is a hard stop.
 - 35-second per-request timeout; 10-minute workflow timeout.
 - Report is a draft and must be independently checked.
-- The workflow has read-only repository permissions and cannot commit, merge or deploy.
+- The source-discovery and test workflows remain read-only. The research workflow has narrowly scoped `contents: write` and `pull-requests: write` permissions to publish the report branch and open a draft PR only. It cannot approve, merge or deploy.
 - Artifact retention is 14 days.
 - This is not a fully independent fact-check: citation markers are checked for known source IDs, but humans must open the sources and verify claim accuracy and context.

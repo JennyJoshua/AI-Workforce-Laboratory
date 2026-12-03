@@ -1,0 +1,44 @@
+# Copy this file into .github/workflows/research-via-central-factory.yml
+# Replace the placeholder ref with the full 40-character commit SHA of the
+# reviewed reusable workflow release. Do not reference a moving branch.
+name: Request research from central factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: "Public-information research question"
+        required: true
+        type: string
+      purpose:
+        description: "Why this research is needed"
+        required: true
+        type: string
+      geography:
+        description: "Geographic scope"
+        required: false
+        default: "Papua New Guinea"
+        type: string
+      time_horizon:
+        description: "Evidence time horizon"
+        required: false
+        default: "Current position"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    uses: JennyJoshua/AI-Workforce-Laboratory/.github/workflows/reusable-research.yml@REPLACE_WITH_REVIEWED_40_CHARACTER_SHA
+    with:
+      question: ${{ inputs.question }}
+      purpose: ${{ inputs.purpose }}
+      geography: ${{ inputs.geography }}
+      time_horizon: ${{ inputs.time_horizon }}
+      enable_independent_review: false
+    secrets:
+      TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      # Optional; omit if you do not want independent review.
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
