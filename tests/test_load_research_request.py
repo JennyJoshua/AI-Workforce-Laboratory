@@ -12,6 +12,19 @@ class ResearchRequestTests(unittest.TestCase):
         self.assertEqual(result["RESEARCH_GEOGRAPHY"], "Papua New Guinea")
         self.assertIn("digital-service needs", result["RESEARCH_QUESTION"])
 
+    def test_duplicate_catalog_ids_are_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "requests.json"
+            entry = {
+                "id": "sample-request", "question": "Question", "purpose": "Purpose",
+                "geography": "PNG", "time_horizon": "Current"
+            }
+            path.write_text(json.dumps({
+                "schema_version": 1, "requests": [entry, entry]
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(RequestError, "not found exactly once"):
+                catalog_request("sample-request", str(path))
+
     def test_custom_request_resolves_defaults(self):
         result = resolve_request("custom", question="Question", purpose="Purpose")
         self.assertEqual(result["RESEARCH_GEOGRAPHY"], "Papua New Guinea")
