@@ -47,3 +47,21 @@ The request object is designed to be portable, but the current workflow is repos
 - Treat the catalog and all retrieved pages as untrusted data.
 - Keep request lengths and source counts bounded.
 - Catalog entries do not authorize spending, provider upgrades, automatic publication, merging or deployment.
+
+## Cross-repository reusable workflow (new)
+
+The central repository now provides `.github/workflows/reusable-research.yml` for other public repositories to call with GitHub Actions `workflow_call`.
+
+- The caller supplies a public research question, purpose, geography and time horizon.
+- The caller explicitly passes `TAVILY_API_KEY` and `GEMINI_API_KEY`; `GROQ_API_KEY` is optional.
+- The called workflow checks out the exact reusable-workflow repository and commit using GitHub's `job.workflow_repository` and `job.workflow_sha` contexts. This avoids silently running an unrelated copy of the caller's code.
+- The called job has `contents: read` only. It does not push branches, create pull requests, approve, merge or deploy.
+- The report is uploaded as a 14-day artifact in the caller's workflow run. The caller repository owns any later review or publication step.
+- The caller's Actions runner usage is charged to the caller repository's account/plan. Provider API usage is charged to the account that owns the passed API keys.
+- Reusable workflow access must be permitted in the caller repository's Actions settings. A caller must pin the reusable workflow reference to a reviewed full 40-character commit SHA, not a moving branch or unreviewed tag.
+- Keep the keys in the caller repository's Actions secrets. Do not put them in `with:`, request inputs, YAML, issues, logs or artifacts.
+
+A copy-ready caller example is at [`docs/examples/central-research-caller.yml`](examples/central-research-caller.yml). Replace its explicit SHA placeholder only after the central implementation is merged and a reviewed immutable commit is selected. The example is a template, not an active workflow in another repository.
+
+### Permission and trust boundary
+The central reusable workflow receives only the three explicitly declared provider secrets. The caller's `GITHUB_TOKEN` remains read-only for the called research job. Do not use `secrets: inherit` for this integration. Any caller-side PR publishing must be a separate job with narrowly scoped permissions and its own human-review controls.
