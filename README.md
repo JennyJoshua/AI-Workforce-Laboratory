@@ -3,7 +3,7 @@
 A zero-budget, GitHub-centred experiment for a controlled AI agent workforce. It includes the **AI Research Factory**, a bounded public-information research pipeline. This is a public test laboratory only: do not add secrets, confidential information, personal data or production credentials.
 
 ## Current status
-**Research Factory Batches 1–5 implemented on a review branch.** The catalog-backed request interface and opt-in weekly schedule are coded and unit-tested. Automated draft-PR publishing is coded and CI-tested; live provider execution and live publishing remain gated on merging to main and configuring provider secrets and GitHub Actions PR creation. No secret values are stored in the repository. Scheduled research is disabled unless the owner explicitly sets ENABLE_SCHEDULED_RESEARCH=true.
+**Research Factory Batches 1–6 implemented on a review branch.** The catalog-backed request interface and opt-in weekly schedule are coded and unit-tested. Automated draft-PR publishing is coded and CI-tested; live provider execution and live publishing remain gated on merging to main and configuring provider secrets and GitHub Actions PR creation. No secret values are stored in the repository. Scheduled research is disabled unless the owner explicitly sets ENABLE_SCHEDULED_RESEARCH=true.
 
 ## AI Research Factory
 - [Research Factory specification](docs/RESEARCH_FACTORY_SPEC.md)
