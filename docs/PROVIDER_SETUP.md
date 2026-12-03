@@ -21,7 +21,7 @@ Official references:
 ### Google Gemini API
 Google's official pricing page currently lists selected models with free input/output token access. The current documentation lists `gemini-3.8-flash` as a free-tier candidate. Google states that content submitted on the free tier may be used to improve its products. Use only public, non-confidential research. Never send private business plans, customer data, school records, personal information, credentials or production data.
 
-Do not enable billing or upgrade. The workflow makes one model call per report and stops on provider errors; it does not automatically retry or fall back to a paid model.
+Do not enable billing or upgrade. The workflow makes one model call per report. For Google Gemini HTTP 503 only, it allows at most two additional attempts with exponential backoff and small jitter. Other errors stop immediately; there is no provider fallback or paid model.
 
 Official references:
 - Pricing and data-use terms: https://ai.google.dev/gemini-api/docs/pricing
@@ -55,12 +55,13 @@ Before the first publishing run, check GitHub repository Settings → Actions �
 Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
 ## Provider error diagnostics
-Runtime errors identify the provider role (Tavily Search API, Google Gemini API, or Groq Reviewer API) and HTTP status or generic connection/response failure. Error messages deliberately omit request URLs, response bodies, authorization headers and secret values. The pipeline still stops without automatic retries or provider fallback.
+Runtime errors identify the provider role (Tavily Search API, Google Gemini API, or Groq Reviewer API) and HTTP status or generic connection/response failure. Error messages deliberately omit request URLs, response bodies, authorization headers and secret values. The pipeline retries only Google Gemini HTTP 503, for at most two retries (three total attempts) using exponential backoff with jitter. Tavily and Groq are not retried; quota/billing errors and all other HTTP statuses stop immediately. No provider fallback is configured.
 
 ## Cost and safety limits
 - Basic Tavily search; maximum five unique HTTPS sources.
-- One Gemini request; maximum 3,500 output tokens.
-- No automatic retries or provider fallback.
+- One successful Gemini generation per report; maximum 3,500 output tokens.
+- Gemini HTTP 503: at most two retries (three total attempts), with approximately 2s then 4s backoff plus up to 0.5s jitter.
+- No retries for Tavily, Groq, HTTP 402/429, or other failures; no provider fallback.
 - HTTP 402/429 is a hard stop.
 - 35-second per-request timeout; 10-minute workflow timeout.
 - Report is a draft and must be independently checked.
