@@ -3,7 +3,7 @@
 A zero-budget, GitHub-centred experiment for a controlled AI agent workforce. It includes the **AI Research Factory**, a bounded public-information research pipeline. This is a public test laboratory only: do not add secrets, confidential information, personal data or production credentials.
 
 ## Current status
-**Research Factory Batch 3 implemented on a review branch; Batch 4 adds draft-PR publishing.** Live provider execution requires the repository owner to configure Tavily and Gemini API secrets. Independent critique is optional and requires a separate Groq API key. No secret values are stored in the repository.
+**Research Factory Batches 1–4 implemented on a review branch.** Automated draft-PR publishing is coded and CI-tested; a live publishing run remains gated on merging to `main`, configuring provider secrets and enabling GitHub Actions PR creation. Live provider execution requires the repository owner to configure Tavily and Gemini API secrets. Independent critique is optional and requires a separate Groq API key. No secret values are stored in the repository.
 
 ## AI Research Factory
 - [Research Factory specification](docs/RESEARCH_FACTORY_SPEC.md)
