@@ -8,7 +8,8 @@ A zero-budget, GitHub-centred experiment for a controlled AI agent workforce. It
 ## AI Research Factory
 - [Research Factory specification](docs/RESEARCH_FACTORY_SPEC.md)
 - [Provider setup, privacy and cost controls](docs/PROVIDER_SETUP.md)
-- [Reusable request interface](docs/REQUEST_INTERFACE.md)
+- [Reusable request interface and cross-repository workflow](docs/REQUEST_INTERFACE.md)
+- [Example caller workflow](docs/examples/central-research-caller.yml)
 - [Current provider assessment](docs/MODEL_PROVIDER_ASSESSMENT.md)
 - [Research request template](.github/ISSUE_TEMPLATE/research-request.md)
 - [Research report template](research/templates/REPORT_TEMPLATE.md)
@@ -18,7 +19,7 @@ A zero-budget, GitHub-centred experiment for a controlled AI agent workforce. It
 - **Run AI research:** Tavily source discovery followed by Gemini analysis; optional Groq critique for manual runs; uploads artifacts and opens a draft PR containing the report and critique when available.
 - **Research Factory tests:** Python unit tests on relevant pushes and pull requests.
 
-Manual dispatch supports custom questions or approved request catalog entries. A weekly schedule is present but disabled by default. To opt in after reviewing the cost/privacy controls, set repository variable ENABLE_SCHEDULED_RESEARCH to true under Settings → Secrets and variables → Actions → Variables. Scheduled runs use one predefined public PNG SME research topic, skip the optional Groq reviewer and still create only a draft PR. They never merge or deploy.
+Manual dispatch supports custom questions or approved request catalog entries. Other repositories can call the central reusable workflow with their own request and provider secrets; it returns a report artifact and does not write to the caller repository. A weekly schedule is present but disabled by default. To opt in after reviewing the cost/privacy controls, set repository variable ENABLE_SCHEDULED_RESEARCH to true under Settings → Secrets and variables → Actions → Variables. Scheduled runs use one predefined public PNG SME research topic, skip the optional Groq reviewer and still create only a draft PR. They never merge or deploy.
 
 The Tavily and Gemini secrets must be configured for live research. The Groq secret is optional. The AI report remains a draft and must be checked by a human. The workflow can create a branch and draft PR, but it cannot approve, merge or deploy.
 
