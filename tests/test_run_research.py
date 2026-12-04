@@ -126,7 +126,7 @@ class ResearchPipelineTests(unittest.TestCase):
              patch.object(run_research.time, "sleep") as sleep, \
              patch.object(run_research.random, "uniform", return_value=0.25):
             result = run_research.post_json("https://api.example", {}, provider="Google Gemini API",
-                                            retry_gemini_503=True)
+                                            retry_gemini_transient=True)
         self.assertEqual(result, {"ok": True})
         self.assertEqual(urlopen.call_count, 3)
         self.assertEqual([call.args[0] for call in sleep.call_args_list], [2.25, 4.25])
@@ -139,7 +139,7 @@ class ResearchPipelineTests(unittest.TestCase):
              patch.object(run_research.random, "uniform", return_value=0):
             with self.assertRaisesRegex(run_research.ResearchError, "Google Gemini API request failed \\(HTTP 503\\) after 3 attempts"):
                 run_research.post_json("https://api.example", {}, provider="Google Gemini API",
-                                       retry_gemini_503=True)
+                                       retry_gemini_transient=True)
         self.assertEqual(urlopen.call_count, 3)
 
     def test_only_gemini_503_is_retried(self):
@@ -151,9 +151,70 @@ class ResearchPipelineTests(unittest.TestCase):
                  patch.object(run_research.time, "sleep") as sleep:
                 with self.assertRaises(run_research.ResearchError):
                     run_research.post_json("https://api.example", {}, provider="Google Gemini API",
-                                           retry_gemini_503=True)
+                                           retry_gemini_transient=True)
                 self.assertEqual(urlopen.call_count, 1)
                 sleep.assert_not_called()
+
+    def test_gemini_direct_timeout_retries_once_then_succeeds(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true}'
+        with patch.object(run_research.urllib.request, "urlopen",
+                          side_effect=[TimeoutError("timed out"), response]) as urlopen, \
+             patch.object(run_research.time, "sleep") as sleep, \
+             patch.object(run_research.random, "uniform", return_value=0.25):
+            result = run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                            retry_gemini_transient=True)
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(2.25)
+
+    def test_gemini_urlerror_wrapped_timeout_retries_once(self):
+        from urllib.error import URLError
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true}'
+        with patch.object(run_research.urllib.request, "urlopen",
+                          side_effect=[URLError(TimeoutError("timed out")), response]) as urlopen, \
+             patch.object(run_research.time, "sleep"), \
+             patch.object(run_research.random, "uniform", return_value=0):
+            result = run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                            retry_gemini_transient=True)
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_count, 2)
+
+    def test_gemini_repeated_timeout_stops_after_one_retry(self):
+        with patch.object(run_research.urllib.request, "urlopen",
+                          side_effect=TimeoutError("timed out")) as urlopen, \
+             patch.object(run_research.time, "sleep"), \
+             patch.object(run_research.random, "uniform", return_value=0):
+            with self.assertRaisesRegex(run_research.ResearchError, "Google Gemini API timed out after 2 attempts"):
+                run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                       retry_gemini_transient=True)
+        self.assertEqual(urlopen.call_count, 2)
+
+    def test_invalid_json_is_not_retried(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"not-json"
+        with patch.object(run_research.urllib.request, "urlopen", return_value=response) as urlopen:
+            with self.assertRaisesRegex(run_research.ResearchError, "returned invalid JSON"):
+                run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                       retry_gemini_transient=True)
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_non_timeout_connection_error_is_not_retried(self):
+        from urllib.error import URLError
+        with patch.object(run_research.urllib.request, "urlopen",
+                          side_effect=URLError(OSError("connection reset"))) as urlopen:
+            with self.assertRaisesRegex(run_research.ResearchError, "connection failed"):
+                run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                       retry_gemini_transient=True)
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_tavily_timeout_is_not_retried(self):
+        with patch.object(run_research.urllib.request, "urlopen",
+                          side_effect=TimeoutError("timed out")) as urlopen:
+            with self.assertRaisesRegex(run_research.ResearchError, "Tavily Search API timed out"):
+                run_research.post_json("https://api.example", {}, provider="Tavily Search API")
+        self.assertEqual(urlopen.call_count, 1)
 
     def test_tavily_503_is_not_retried(self):
         from urllib.error import HTTPError

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a bounded public-web research task using Tavily + Gemini."""
 from __future__ import annotations
-import json, os, random, re, sys, time, urllib.error, urllib.parse, urllib.request
+import json, os, random, re, socket, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,6 +14,8 @@ MAX_OUTPUT_TOKENS = 3500
 TIMEOUT_SECONDS = 35
 GEMINI_503_MAX_ATTEMPTS = 3  # Initial request plus at most two retries.
 GEMINI_503_BACKOFF_BASE_SECONDS = 2
+GEMINI_TIMEOUT_MAX_ATTEMPTS = 2  # One additional attempt for a transient network timeout.
+GEMINI_TIMEOUT_BACKOFF_SECONDS = 2
 
 class ResearchError(Exception):
     pass
@@ -27,30 +29,54 @@ def required_env(name: str, limit: int) -> str:
     return value
 
 def post_json(url: str, payload: dict, headers: dict | None = None, provider: str = "Provider",
-              retry_gemini_503: bool = False) -> dict:
+              retry_gemini_transient: bool = False) -> dict:
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", **(headers or {})}, method="POST")
-    max_attempts = GEMINI_503_MAX_ATTEMPTS if retry_gemini_503 and provider == "Google Gemini API" else 1
+    is_gemini = retry_gemini_transient and provider == "Google Gemini API"
+    max_attempts = GEMINI_503_MAX_ATTEMPTS if is_gemini else 1
+    timeout_retries = 0
+    parsed = None
     for attempt in range(1, max_attempts + 1):
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-                parsed = json.loads(response.read().decode("utf-8"))
-            break
+                raw = response.read()
         except urllib.error.HTTPError as error:
-            if error.code == 503 and attempt < max_attempts:
+            if error.code == 503 and is_gemini and attempt < max_attempts:
                 delay = GEMINI_503_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)) + random.uniform(0, 0.5)
                 print(f"::notice::Google Gemini API returned HTTP 503; retry {attempt}/{max_attempts - 1} in {delay:.2f}s.")
                 time.sleep(delay)
                 continue
             if error.code in (402, 429):
                 raise ResearchError(f"{provider} quota or billing limit reached (HTTP {error.code}); stopped without retry.") from None
-            suffix = f" after {attempt} attempts" if error.code == 503 and max_attempts > 1 else ""
+            suffix = f" after {attempt} attempts" if error.code == 503 and is_gemini else ""
             raise ResearchError(f"{provider} request failed (HTTP {error.code}){suffix}; stopped without further retry.") from None
-        except urllib.error.URLError:
+        except urllib.error.URLError as error:
+            is_timeout = isinstance(error.reason, (TimeoutError, socket.timeout))
+            if is_timeout and is_gemini and timeout_retries < GEMINI_TIMEOUT_MAX_ATTEMPTS - 1 and attempt < max_attempts:
+                timeout_retries += 1
+                delay = GEMINI_TIMEOUT_BACKOFF_SECONDS + random.uniform(0, 0.5)
+                print(f"::notice::Google Gemini API network timeout; retry {timeout_retries}/{GEMINI_TIMEOUT_MAX_ATTEMPTS - 1} in {delay:.2f}s.")
+                time.sleep(delay)
+                continue
+            if is_timeout:
+                suffix = f" after {timeout_retries + 1} attempts" if timeout_retries else ""
+                raise ResearchError(f"{provider} timed out{suffix}; stopped without further retry.") from None
             raise ResearchError(f"{provider} connection failed; stopped without retry.") from None
-        except (TimeoutError, json.JSONDecodeError):
-            raise ResearchError(f"{provider} timed out or returned invalid JSON; stopped without retry.") from None
+        except (TimeoutError, socket.timeout):
+            if is_gemini and timeout_retries < GEMINI_TIMEOUT_MAX_ATTEMPTS - 1 and attempt < max_attempts:
+                timeout_retries += 1
+                delay = GEMINI_TIMEOUT_BACKOFF_SECONDS + random.uniform(0, 0.5)
+                print(f"::notice::Google Gemini API network timeout; retry {timeout_retries}/{GEMINI_TIMEOUT_MAX_ATTEMPTS - 1} in {delay:.2f}s.")
+                time.sleep(delay)
+                continue
+            suffix = f" after {timeout_retries + 1} attempts" if timeout_retries else ""
+            raise ResearchError(f"{provider} timed out{suffix}; stopped without further retry.") from None
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ResearchError(f"{provider} returned invalid JSON; stopped without retry.") from None
+        break
     if not isinstance(parsed, dict):
         raise ResearchError(f"{provider} returned an invalid response structure.")
     return parsed
@@ -129,7 +155,7 @@ def analyse(api_key: str, model: str, prompt: str) -> str:
     response = post_json(f"{GEMINI_BASE}/{model}:generateContent", {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": MAX_OUTPUT_TOKENS}},
-        {"x-goog-api-key": api_key}, provider="Google Gemini API", retry_gemini_503=True)
+        {"x-goog-api-key": api_key}, provider="Google Gemini API", retry_gemini_transient=True)
     candidates = response.get("candidates")
     if not isinstance(candidates, list) or not candidates:
         raise ResearchError("AI provider returned no candidate response.")
