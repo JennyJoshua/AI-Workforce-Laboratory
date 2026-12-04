@@ -55,7 +55,7 @@ Before the first publishing run, check GitHub repository Settings → Actions �
 Open Actions → Run AI research → Run workflow. Supply a public research question, purpose, geography and time horizon. The run uploads a Markdown artifact first, then creates a draft PR against the branch from which the workflow was dispatched. If PR creation is blocked by repository token policy, the uploaded artifact remains available and the workflow reports the publishing failure.
 
 ## Provider error diagnostics
-Runtime errors identify the provider role (Tavily Search API, Google Gemini API, or Groq Reviewer API) and HTTP status or generic connection/response failure. Error messages deliberately omit request URLs, response bodies, authorization headers and secret values. The pipeline retries only Google Gemini HTTP 503, for at most two retries (three total attempts) using exponential backoff with jitter. Tavily and Groq are not retried; quota/billing errors and all other HTTP statuses stop immediately. No provider fallback is configured.
+Runtime errors identify the provider role (Tavily Search API, Google Gemini API, or Groq Reviewer API) and HTTP status or generic connection/response failure. Error messages deliberately omit request URLs, response bodies, authorization headers and secret values. The pipeline retries Google Gemini HTTP 503 at most twice (three total attempts), and retries a detected Gemini network timeout at most once (two total timeout attempts). Invalid JSON, malformed responses, non-timeout connection errors, Tavily and Groq failures are not retried. Quota/billing errors and all other HTTP statuses stop immediately. No provider fallback is configured.
 
 ## Cost and safety limits
 - Basic Tavily search; maximum five unique HTTPS sources.
@@ -63,7 +63,7 @@ Runtime errors identify the provider role (Tavily Search API, Google Gemini API,
 - Gemini HTTP 503: at most two retries (three total attempts), with approximately 2s then 4s backoff plus up to 0.5s jitter.
 - No retries for Tavily, Groq, HTTP 402/429, or other failures; no provider fallback.
 - HTTP 402/429 is a hard stop.
-- 35-second per-request timeout; 10-minute workflow timeout.
+- 35-second per-request timeout; one additional Gemini network-timeout attempt can extend a generation call by up to roughly 37.5 seconds; 10-minute workflow timeout.
 - Report is a draft and must be independently checked.
 - The source-discovery and test workflows remain read-only. The research workflow has narrowly scoped `contents: write` and `pull-requests: write` permissions to publish the report branch and open a draft PR only. It cannot approve, merge or deploy.
 - Artifact retention is 14 days.
