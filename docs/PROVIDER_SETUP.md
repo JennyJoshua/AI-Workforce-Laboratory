@@ -61,7 +61,7 @@ Runtime errors identify the provider role (Tavily Search API, Google Gemini API,
 - Basic Tavily search; maximum five unique HTTPS sources.
 - One successful Gemini generation per report; maximum 3,500 output tokens.
 - Gemini HTTP 503: at most two retries (three total attempts), with approximately 2s then 4s backoff plus up to 0.5s jitter.
-- No retries for Tavily, Groq, HTTP 402/429, or other failures; no provider fallback.
+- No retries for Tavily, Groq, malformed/invalid responses, non-timeout connection failures, HTTP 402/429, or other non-transient failures; no provider fallback.
 - HTTP 402/429 is a hard stop.
 - 35-second per-request timeout; one additional Gemini network-timeout attempt can extend a generation call by up to roughly 37.5 seconds; 10-minute workflow timeout.
 - Report is a draft and must be independently checked.
