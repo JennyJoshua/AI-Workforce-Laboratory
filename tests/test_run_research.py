@@ -191,6 +191,43 @@ class ResearchPipelineTests(unittest.TestCase):
                                        retry_gemini_transient=True)
         self.assertEqual(urlopen.call_count, 2)
 
+    def test_gemini_503_retries_do_not_consume_timeout_retry_budget(self):
+        from urllib.error import HTTPError
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true}'
+        failures = [
+            HTTPError("https://api.example", 503, "overloaded", {}, None),
+            HTTPError("https://api.example", 503, "overloaded", {}, None),
+            TimeoutError("timed out"),
+            response,
+        ]
+        with patch.object(run_research.urllib.request, "urlopen", side_effect=failures) as urlopen, \
+             patch.object(run_research.time, "sleep") as sleep, \
+             patch.object(run_research.random, "uniform", return_value=0.25):
+            result = run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                            retry_gemini_transient=True)
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_count, 4)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2.25, 4.25, 2.25])
+
+    def test_gemini_timeout_does_not_consume_503_retry_budget(self):
+        from urllib.error import HTTPError
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true}'
+        failures = [
+            TimeoutError("timed out"),
+            HTTPError("https://api.example", 503, "overloaded", {}, None),
+            HTTPError("https://api.example", 503, "overloaded", {}, None),
+            response,
+        ]
+        with patch.object(run_research.urllib.request, "urlopen", side_effect=failures) as urlopen, \
+             patch.object(run_research.time, "sleep"), \
+             patch.object(run_research.random, "uniform", return_value=0):
+            result = run_research.post_json("https://api.example", {}, provider="Google Gemini API",
+                                            retry_gemini_transient=True)
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_count, 4)
+
     def test_invalid_json_is_not_retried(self):
         response = MagicMock()
         response.__enter__.return_value.read.return_value = b"not-json"
