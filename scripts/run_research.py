@@ -11,7 +11,8 @@ DEFAULT_MODEL = "gemini-3.8-flash"
 MAX_RESULTS = 5
 MAX_SOURCE_CHARS = 2800
 MAX_OUTPUT_TOKENS = 3500
-TIMEOUT_SECONDS = 35
+TIMEOUT_SECONDS = 35  # Search/reviewer requests
+GEMINI_TIMEOUT_SECONDS = 90  # Allow longer model-generation latency before retrying.
 GEMINI_503_MAX_ATTEMPTS = 3  # Initial request plus at most two retries.
 GEMINI_503_BACKOFF_BASE_SECONDS = 2
 GEMINI_TIMEOUT_MAX_ATTEMPTS = 2  # One additional attempt for a transient network timeout.
@@ -32,7 +33,7 @@ def required_env(name: str, limit: int) -> str:
     return value
 
 def post_json(url: str, payload: dict, headers: dict | None = None, provider: str = "Provider",
-              retry_gemini_transient: bool = False) -> dict:
+              retry_gemini_transient: bool = False, timeout_seconds: int = TIMEOUT_SECONDS) -> dict:
     request = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", **(headers or {})}, method="POST")
@@ -57,7 +58,7 @@ def post_json(url: str, payload: dict, headers: dict | None = None, provider: st
 
     for attempt in range(1, max_attempts + 1):
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            with urllib.request.urlopen(request, timeout=timeout_seconds) as response:
                 raw = response.read()
         except urllib.error.HTTPError as error:
             if (error.code == 503 and is_gemini and
@@ -169,7 +170,8 @@ def analyse(api_key: str, model: str, prompt: str) -> str:
     response = post_json(f"{GEMINI_BASE}/{model}:generateContent", {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": MAX_OUTPUT_TOKENS}},
-        {"x-goog-api-key": api_key}, provider="Google Gemini API", retry_gemini_transient=True)
+        {"x-goog-api-key": api_key}, provider="Google Gemini API", retry_gemini_transient=True,
+        timeout_seconds=GEMINI_TIMEOUT_SECONDS)
     candidates = response.get("candidates")
     if not isinstance(candidates, list) or not candidates:
         raise ResearchError("AI provider returned no candidate response.")

@@ -263,5 +263,17 @@ class ResearchPipelineTests(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 1)
         sleep.assert_not_called()
 
+
+    def test_gemini_request_uses_extended_generation_timeout(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true}'
+        with patch.object(run_research.urllib.request, "urlopen", return_value=response) as urlopen:
+            result = run_research.post_json(
+                "https://api.example", {}, provider="Google Gemini API",
+                retry_gemini_transient=True,
+                timeout_seconds=run_research.GEMINI_TIMEOUT_SECONDS)
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(urlopen.call_args.kwargs["timeout"], 90)
+
 if __name__ == "__main__":
     unittest.main()
